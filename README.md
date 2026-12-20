@@ -1,321 +1,105 @@
 <div align="center">
   <h1>Expo Harmony Toolkit</h1>
-  <p><strong>面向 Managed/CNG Expo 项目，并开始纳入 bare intake baseline 的 HarmonyOS 迁移、准入检查与 UI-stack 构建工具链。</strong></p>
-  <p>One verified UI-stack matrix, additive preview/experimental capability tiers, managed Harmony sidecar scaffolding, and a toolkit-driven <code>doctor → init → bundle → build-hap</code> path.</p>
+  <p><strong>让 Expo 应用运行在 HarmonyOS 上</strong></p>
+  <p><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
   <p>
-    <a href="./README.md">简体中文</a> ·
-    <a href="./README.en.md">English</a>
-  </p>
-  <p>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-    <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/latest"><img alt="npm latest" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=111827"></a>
-    <a href="./docs/support-matrix.md"><img alt="Matrix" src="https://img.shields.io/badge/matrix-expo55--rnoh082--ui--stack-2563eb?style=flat-square"></a>
-    <img alt="Input" src="https://img.shields.io/badge/input-Managed%2FCNG%20%2B%20bare%20intake-059669?style=flat-square">
-  </p>
-  <p>
-    <a href="./docs/support-matrix.md">支持矩阵</a> ·
-    <a href="./docs/cli-build.md">CLI 构建指南</a> ·
-    <a href="./docs/official-native-capabilities-sample.md">官方 Native Capabilities Sample</a> ·
-    <a href="./docs/official-ui-stack-sample.md">官方 UI Stack Sample</a> ·
-    <a href="./docs/v2-sample-lanes.md">v2 Sample Lanes</a> ·
-    <a href="./docs/npm-release.md">npm 发布说明</a> ·
-    <a href="./docs/roadmap.md">路线图</a>
+    <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="npm" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+    <a href="./LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
   </p>
 </div>
 
-> [!IMPORTANT]
-> Toolkit 2.0.0 已发布。Expo SDK 55–57 的 Managed/CNG 项目可用 `doctor` 检查支持层级。`expo55-rnoh082-ui-stack` 是唯一 `verified` 矩阵。`latest` 只承诺完整验收的 `verified` 能力。 [GitHub Release](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/tag/v2.0.0) · [2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
+Expo Harmony Toolkit 是一个社区维护的鸿蒙开发工具。你可以在现有 Expo 项目里使用独立的 `expo-harmony` CLI 检查依赖、生成鸿蒙原生工程，并把 JavaScript 和原生代码构建成鸿蒙应用安装包（HAP）。
 
-> 稳定版本发布到 `latest`。v2 prerelease 版本发布到 `next`。五组／七个官方样例用于检查发布包，每个样例都有独立的支持层级。 [发布说明](./docs/npm-release.md) · [验收记录](./acceptance/)
-
-> [!TIP]
-> 由于当前公开矩阵内的两套 `@react-native-oh-tpl/*` adapter 依赖以 Git URL + exact commit 形式接入，仓库开发和官方 UI-stack sample 推荐使用 `pnpm install --ignore-scripts`，避免 Git adapter 在 prepare 阶段拉取私有资源而中断安装。
-
-## 概览
-
-`expo-harmony-toolkit` 提供一条围绕 Expo 到 HarmonyOS 迁移的受限、可验证工具链，并开始公开 preview 层的原生能力桥接骨架：
-
-- Expo config plugin 根入口 `app.plugin.js`
-- `expo-harmony doctor`
-- `expo-harmony init`
-- `expo-harmony sync-template`
-- `expo-harmony env`
-- `expo-harmony bundle`
-- `expo-harmony build-hap --mode debug|release`
-- 受管 `harmony/` sidecar 模板与 autolinking 产物
-- `.expo-harmony/*.json` 形式的稳定报告与元数据
-
-## 当前状态
+我们的长期目标是让鸿蒙开发和 Expo 上的 iOS、Android 开发一样顺手。现阶段，Toolkit 负责接入和构建，设备安装与启动仍由 DevEco Studio 或 `hdc` 完成。
 
 <!-- GENERATED:readme-current-status:start -->
-| 项目 | 说明 |
-| --- | --- |
-| 当前版本 | `v2.0.0` |
-| 支持模型 | `verified + preview + experimental` |
-| 唯一 `verified` 公开矩阵 | `expo55-rnoh082-ui-stack` |
-| 输入范围 | Expo SDK 55–57 Managed/CNG 项目；bare 与 catalog 外项目 intake 分类 |
-| `verified` JS/UI 能力 | `expo-router`、`expo-linking`、`expo-constants`、`react-native-reanimated`、`react-native-svg` |
-| `preview` 原生能力 | `expo-file-system`、`expo-image-picker`、`expo-location`、`expo-camera`、`expo-secure-store`、`expo-asset`、`expo-device`、`expo-clipboard`、`expo-haptics` |
-| `experimental` 能力 | `expo-notifications`、`react-native-gesture-handler`、`@react-native-async-storage/async-storage`、`react-native-screens`、`react-native-safe-area-context`、`react-native-webview`、`jpush-react-native`、`expo-media-library`、`lottie-react-native`、`@shopify/react-native-skia` |
-| 发布轨 | `latest` = 已验收 verified 承诺 + 不放宽承诺的稳定工具链 patch；`next` = preview fast track |
-| capability 遥测 | `runtimeMode` + `evidence(...)` + `evidenceSource(...)` + `coverageProfile` + `nextActions` |
-| 构建链 | `doctor -> init -> bundle -> build-hap` |
-| 主 sample | `examples/official-ui-stack-sample` |
-| preview sample | `examples/official-native-capabilities-sample` |
-| 辅助 onboarding samples | `examples/official-app-shell-sample`、`examples/official-minimal-sample`、`examples/official-bare-sample`、`examples/official-wave-a-sample`、`examples/official-wave-b-sample` |
+`v2.0.0` 可以检查 Expo SDK 55、56、57 项目。通过完整验收的版本组合只有 `expo55-rnoh082-ui-stack`。
 <!-- GENERATED:readme-current-status:end -->
 
-<details>
-<summary><strong>当前仍不在 verified 正式承诺范围</strong></summary>
+[支持矩阵](./docs/support-matrix.md) · [接入与升级](./docs/cli-build.md) · [官方样例](./docs/v2-sample-lanes.md) · [路线图](./docs/roadmap.md)
 
-- bare Expo 仍只到 intake baseline
-- `expo-file-system`、`expo-image-picker`、`expo-location`、`expo-camera` 仍只属于 `preview`
-- `expo-secure-store`、`expo-asset`、`expo-device`、`expo-clipboard`、`expo-haptics` 仍只属于 `preview` shim baseline
-- `expo-notifications`
-- `react-native-gesture-handler` 仍只属于 formal experimental slice
-- `@react-native-async-storage/async-storage`、`react-native-screens`、`react-native-safe-area-context` 仍只属于 Wave A experimental onboarding
-- `react-native-webview`、JPush runtime、`expo-media-library`、`lottie-react-native`、`@shopify/react-native-skia` 仍只属于 Wave B experimental onboarding
-- 多矩阵并行支持
+## 我的 Expo 项目能用吗？
 
-</details>
-
-## 安装方式
-
-已发布 npm 包：
+项目需要 Node.js 20 或更高版本。下面两条命令在应用根目录安装工具，并读取 Expo 配置和依赖。`doctor` 默认按 `verified` 标准检查，无需安装 DevEco Studio，也不会生成鸿蒙工程。
 
 ```bash
 pnpm add -D expo-harmony-toolkit
-# 或
-npm install -D expo-harmony-toolkit
+pnpm exec expo-harmony doctor
 ```
 
-从 1.11.x 升级现有项目时，先保留已有 sidecar 和 Metro 修改，再按 CLI 指南检查、同步和重新构建。 [CLI 构建与升级指南](./docs/cli-build.md)
+`Eligibility: eligible` 表示项目通过了本次静态检查。`ineligible` 时，报告会列出阻塞项和处理建议。只看命令是否成功退出可能漏掉问题。CI 可以用 `pnpm exec expo-harmony doctor --strict` 拦住未通过正式检查的项目。
 
-安装完成后，推荐通过本地项目依赖调用 CLI：
+<!-- GENERATED:readme-support-matrix:start -->
+| Expo SDK | React | React Native | RNOH / CLI | 支持级别 |
+| --- | --- | --- | --- | --- |
+| `55` | `19.1.1` | `0.82.1` | `0.82.30` | `verified` |
+| `55` | `>=19.2.0 <20.0.0` | `>=0.83.0 <0.84.0` | `0.82.30` | `preview` |
+| `56` | `>=19.2.0 <20.0.0` | `>=0.85.0 <0.86.0` | `0.82.30` | `preview` |
+| `57` | `>=19.2.0 <20.0.0` | `>=0.86.0 <0.87.0` | `0.82.30` | `preview` |
+
+官方样例在 `verified` 组合上验证了 `expo-router`、`expo-linking`、`expo-constants`、`react-native-reanimated`、`react-native-svg`。
+<!-- GENERATED:readme-support-matrix:end -->
+
+版本匹配后，具体模块仍有各自的支持级别。预览项目可以用 `pnpm exec expo-harmony doctor --target-tier preview` 评估。已有 iOS、Android 项目可以用[鸿蒙专用的依赖别名](./docs/cli-build.md#平台依赖)保留原版本。
+
+> **已有项目的注意事项**
+> 在 React 19 项目中，`init`、`sync-template` 和默认的 `bundle` 流程可能改写 `node_modules` 里旧版 Reanimated 的文件。首次尝试适合使用独立副本和独立安装的依赖。`build-hap` 也会执行 `bundle`。
+
+## 用已有应用构建 Debug HAP
+
+依赖检查通过、DevEco Studio 和 HarmonyOS SDK 就绪后，在应用根目录运行以下命令即可生成原生工程并构建 HAP。`build-hap` 会自动打包 JS。
 
 ```bash
-pnpm exec expo-harmony doctor --project-root .
-# 或
-npx expo-harmony doctor --project-root .
-```
-
-如果你是在这个仓库里开发，或直接运行官方 UI-stack sample，仍推荐：
-
-```bash
-pnpm install --ignore-scripts
-```
-
-因为当前公开矩阵内的两套 `@react-native-oh-tpl/*` adapter 在 prepare 阶段可能访问私有上游资源。
-
-## 推荐接入方式
-
-建议把 config plugin 写进 Expo 配置，这样 `prebuild` 元数据和 CLI 读取的 Harmony 标识会保持一致：
-
-```json
-{
-  "expo": {
-    "android": {
-      "package": "com.example.app"
-    },
-    "plugins": [
-      "expo-router",
-      [
-        "expo-harmony-toolkit",
-        {
-          "entryModuleName": "entry"
-        }
-      ]
-    ]
-  }
-}
-```
-
-说明：
-
-- 如果已经配置了 `android.package` 或 `ios.bundleIdentifier`，通常不需要额外传 `bundleName`
-- `entryModuleName` 默认就是 `entry`，只有你需要显式固定时才需要写出来
-- toolkit 不会替你自动补齐 UI-stack 依赖；依赖是否落入公开矩阵，以 `doctor --strict` 结果为准
-
-## 使用方法
-
-1. 先做准入检查：
-
-```bash
-cd /path/to/app
-pnpm exec expo-harmony doctor --project-root .
-pnpm exec expo-harmony doctor --project-root . --strict
-pnpm exec expo-harmony doctor --project-root . --target-tier preview
-```
-
-2. 生成或刷新受管 Harmony sidecar：
-
-```bash
-pnpm exec expo-harmony init --project-root .
-pnpm exec expo-harmony sync-template --project-root .
-```
-
-3. 生成 JS bundle，或继续发起 Harmony 构建：
-
-```bash
-pnpm exec expo-harmony bundle --project-root .
+pnpm exec expo-harmony init
 pnpm exec expo-harmony env --strict
 pnpm exec expo-harmony build-hap --mode debug
 ```
 
-4. 如果需要 release 构建，先确认签名环境已就绪，再执行：
+`init` 会添加 `harmony:*` 脚本并生成 `harmony/`、`.expo-harmony/` 和 `metro.harmony.config.js`。已有手写鸿蒙配置的项目可以先查看[模板更新和版本升级](./docs/cli-build.md#模板更新和版本升级)。
+
+## 从最小样例开始
+
+[最小样例](./docs/official-minimal-sample.md)已经配好依赖。以下命令从 [Toolkit 仓库](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit)根目录开始，使用 pnpm 10.32.1。安装时跳过了脚本，因此第二步要编译仓库里的 CLI。
 
 ```bash
-pnpm exec expo-harmony env
-pnpm exec expo-harmony build-hap --mode release
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+cd examples/official-minimal-sample
+pnpm run harmony:doctor:strict
+pnpm run harmony:init
+pnpm run harmony:bundle
 ```
 
-常见使用判断：
+成功后，样例目录下会出现 `harmony/` 工程和 `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`。到这里可以在没有鸿蒙 SDK 的机器上验证 JavaScript 打包。
 
-- 想知道当前项目是否还在公开矩阵里：跑 `doctor --strict`
-- 想知道项目是否只落在 preview / experimental：跑 `doctor --target-tier preview` 或 `doctor --target-tier experimental`
-- 刚改过依赖、Expo 配置或插件：先跑 `sync-template`
-- 只想验证 JS/UI 侧是否能打包：跑 `bundle`
-- 准备进 DevEco Studio 或本机构建 HAP：先跑 `env`
+有完整的鸿蒙开发环境时，以下命令在同一样例目录继续构建 Debug HAP。
 
-## 支持矩阵
+```bash
+pnpm run harmony:env
+pnpm run harmony:build:debug
+```
 
-<!-- GENERATED:readme-support-matrix:start -->
-- `verified`：唯一公开矩阵仍是 `expo55-rnoh082-ui-stack`
-- `preview project shapes`：`expo55-rn083-rnoh082-preview`, `expo56-rn085-rnoh082-preview`, `expo57-rn086-rnoh082-preview`
-- `preview`：`expo-file-system`, `expo-image-picker`, `expo-location`, `expo-camera`, `expo-secure-store`, `expo-asset`, `expo-device`, `expo-clipboard`, `expo-haptics`
-- `experimental`：`expo-notifications`, `react-native-gesture-handler`, `@react-native-async-storage/async-storage`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`, `jpush-react-native`, `expo-media-library`, `lottie-react-native`, `@shopify/react-native-skia`
+两条路径都将产物位置写入 `.expo-harmony/build-report.json` 的 `artifactPaths`。未签名的最小样例会生成 `entry-default-unsigned.hap`。真机安装需要与设备和应用匹配的签名，详见[签名与安装](./docs/signing-and-release.md)。
 
-`doctor --strict` 继续只代表 `verified`。`doctor --target-tier preview` 会放行 preview 项目形态与 preview 能力，但不代表 RNOH runtime parity 或正式承诺。
+## 华师匣子如何保留现有的 iOS 和 Android 依赖
 
-- `doctor-report.json` 的 `capabilities[]` 会带出 `runtimeMode`
-- `doctor-report.json` 与 `toolkit-config.json` 会带出 `evidence.bundle`、`evidence.debugBuild`、`evidence.device`、`evidence.release`
-- `doctor-report.json` 与 `toolkit-config.json` 会带出 `evidenceSource.bundle`、`evidenceSource.debugBuild`、`evidenceSource.device`、`evidenceSource.release`
-- `doctor-report.json` 与 `toolkit-config.json` 也会带出 `coverageProfile` 与按顺序排列的 `nextActions`
-- `runtimeMode=shim` 说明当前仍未进入 verified runtime path，即使 bundle / debug build 已经可走通
-- `evidenceSource.device=manual-doc` 表示当前只有人工设备验收记录，不代表机器自动验证
-<!-- GENERATED:readme-support-matrix:end -->
+[华师匣子 PR #278](https://github.com/Muxi-X/ccnubox_rn/pull/278) 的共用工程使用 Expo 56、React Native 0.85.3。鸿蒙构建用独立的 [Metro 配置](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/metro.harmony.config.js)加载与 React Native for OpenHarmony（RNOH）0.82.30 匹配的 React 和组件版本。应用另行实现了离线校历 PDF 预览、桌面课表卡片等功能。
 
-从本版开始，`doctor` 还会额外输出 `buildabilityRisk`、`coverageProfile`、`gapCategory` 与有序 `nextActions`，把“矩阵漂移”“官方模块缺口”“第三方 native blocker”“bare workflow 轨道”分开描述；这不会放宽 gate，只是让构建可诊断性更强。
+项目使用 npm 正式包构建了 Release HAP。在绑定设备的 Debug 签名和本地测试数据下，团队在真机上验证了课表、选图裁剪、反馈附件和离线校历等流程。正式校务登录、推送送达与线上更新仍需单独验收。[正式版验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
-文档里的状态标记额外约定为：
+## 工具如何接入项目
 
-- `🟡`：当前子集已经实现，主要只差真机 / release 证据
-- `🟠`：包已经进入 `preview`，但这个具体子 API 还没到可信实现，不能简单理解成“只差真机”
-- `⛔`：完全不在当前公开支持范围
+| 项目中已有的内容 | Toolkit 负责的工作 | 应用开发者负责的工作 |
+| --- | --- | --- |
+| Expo 配置和 `package.json` | `doctor` 检查版本、模块和应用标识 | 选择相容的依赖，为未覆盖的 API 提供平台实现 |
+| JavaScript、TypeScript 和资源 | Metro 使用鸿蒙配置解析模块，`bundle` 生成应用代码和资源 | 核对自定义 Metro 规则和平台差异 |
+| 鸿蒙工程 | `init` 生成工程，`build-hap` 串联打包、ohpm 和 Hvigor | 管理自定义原生代码、签名和设备验收 |
 
-完整白名单、配对规则、exact specifier、issue code 与 release gate 见 [docs/support-matrix.md](./docs/support-matrix.md)。
+## 进一步了解
 
-如果你要跟进 `v1.8.x` 的并行晋升节奏，可直接看 [acceptance/v1.8.x-capability-board.md](./acceptance/v1.8.x-capability-board.md)。
+- [路由与深链接](./docs/official-app-shell-sample.md)、[SVG 与动画](./docs/official-ui-stack-sample.md)、[文件、相机等原生能力](./docs/official-native-capabilities-sample.md)
+- [路线图](./docs/roadmap.md)与[版本记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
+- [贡献指南](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md)、[问题反馈](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues)与 [npm 发布流程](./docs/npm-release.md)
 
-## 官方 Samples
-
-- `examples/official-ui-stack-sample`
-  当前唯一对外主 sample，同时覆盖 router、linking、constants、SVG、reanimated 和 Harmony sidecar 构建链。
-- `examples/official-native-capabilities-sample`
-  preview walkthrough sample，用来承接 `expo-file-system`、`expo-image-picker`、`expo-location`、`expo-camera` 与 v1.9 app foundation modules 的核心支持子集、permission、bundle、debug build 与逐 capability 验收追踪。
-- `examples/official-app-shell-sample`
-  最小可理解的 App Shell onboarding sample，用来展示 router、linking、constants、pathname、observed URL 与 generated deep link。
-- `examples/official-minimal-sample`
-  最小 onboarding sample，用来说明最短 `doctor -> init -> bundle -> build-hap` 链路，以及它故意不覆盖的范围。
-- `examples/official-bare-sample`
-  bare lane 的独立 packaging marker 与 experimental intake sample。
-- `examples/official-wave-a-sample`
-  Wave A lane，覆盖 gesture、async storage、safe-area limitation 与 screens fallback。
-- `examples/official-wave-b-sample`
-  Wave B lane，覆盖 WebView、media library、Lottie、push fallback 与 Skia fallback。
-
-详见：
-
-- [官方 UI Stack sample 指南](./docs/official-ui-stack-sample.md)
-- [官方 Native Capabilities sample 指南](./docs/official-native-capabilities-sample.md)
-- [官方 App Shell sample 指南](./docs/official-app-shell-sample.md)
-- [官方最小 sample 指南](./docs/official-minimal-sample.md)
-- [v2 Official Sample Lanes](./docs/v2-sample-lanes.md)
-
-## CLI 命令
-
-| 命令 | 作用 |
-| --- | --- |
-| `expo-harmony doctor` | 扫描 Expo 配置与依赖，输出迁移报告 |
-| `expo-harmony doctor --strict` | 将当前矩阵准入检查作为正式 gate 执行 |
-| `expo-harmony doctor --target-tier preview` | 在同一 runtime matrix 下评估项目是否至少落在 `preview` 能力层 |
-| `expo-harmony init` | 生成 Harmony sidecar、autolinking 产物、metadata 与 package scripts |
-| `expo-harmony sync-template` | 再次应用受管模板并检查 drift |
-| `expo-harmony env` | 检查 DevEco / hvigor / hdc / signing 本地环境 |
-| `expo-harmony bundle` | 生成标准 `bundle.harmony.js` |
-| `expo-harmony build-hap --mode debug` | 触发 debug HAP 构建 |
-| `expo-harmony build-hap --mode release` | 触发 release HAP 构建，需要 signing 就绪 |
-
-关键受管产物包括：
-
-- `harmony/oh-package.json5`
-- `harmony/entry/src/main/ets/RNOHPackagesFactory.ets`
-- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h`
-- `harmony/entry/src/main/cpp/autolinking.cmake`
-- `metro.harmony.config.js`
-- `.expo-harmony/manifest.json`
-- `.expo-harmony/doctor-report.json`
-- `.expo-harmony/toolkit-config.json`
-- `.expo-harmony/env-report.json`
-- `.expo-harmony/build-report.json`
-
-## 发布与验收
-
-发布前统一检查：
-
-- `pnpm build`
-- `pnpm test`
-- 单次实际 `npm pack` 与 tarball 文件清单检查
-- 同一 tarball 的独立 consumer production graph 必须通过 `critical=0` audit
-- v1 继续按 `latest`／`next` 跑单 sample smoke
-- v2 跑 5 lane groups / 7 physical projects；每个 project 都执行 JSON doctor、init、两次 sync 与 marker bundle gate
-
-将通过检查的正式提交同步到 GitHub，再推送版本 tag 触发 Actions 发布。
-
-- `stable/latest`：只承接 verified sample 与完整验收能力
-- `fast-track/next`：承接 preview sample 与 preview capability smoke
-- GitHub 自动发布由 package semver 决定 `latest` 或 `next`，且 push tag 必须精确匹配 package version；`workflow_dispatch` 只运行发布检查
-- `build-hap --mode debug` 继续不作为 hosted npm publish 的硬阻塞条件
-
-preview 证据的额外说明：
-
-- `bundle/debugBuild` 标记为 `automated`
-- `device` 标记为 `manual-doc`，表示已有人工验收记录，不等于 CI 自动验收
-- `release` 标记为 `none`，表示当前仍没有 release 证据
-
-手动 Harmony 验收继续要求：
-
-- `official-ui-stack-sample` 成功启动
-- SVG 正常渲染
-- 点击首页 motion rail 后能触发可见动画
-- 动画完成后路由跳转仍正常
-- `Build Debug Hap(s)` 成功
-- `official-native-capabilities-sample` 至少完成 Batch A+B preview route 的 bundle、permission 与 debug build 检查
-
-verified capability 晋升还必须补齐：
-
-- device-side 验收
-- release signing / `build-hap --mode release`
-- roadmap、support matrix、README、acceptance 记录同 PR 更新
-
-详见 [docs/npm-release.md](./docs/npm-release.md) 与 [docs/signing-and-release.md](./docs/signing-and-release.md)。
-
-## 文档索引
-
-- [支持矩阵](./docs/support-matrix.md)
-- [CLI 构建指南](./docs/cli-build.md)
-- [官方 Native Capabilities sample 指南](./docs/official-native-capabilities-sample.md)
-- [官方 UI Stack sample 指南](./docs/official-ui-stack-sample.md)
-- [官方 App Shell sample 指南](./docs/official-app-shell-sample.md)
-- [官方最小 sample 指南](./docs/official-minimal-sample.md)
-- [v2 Official Sample Lanes](./docs/v2-sample-lanes.md)
-- [npm 发布说明](./docs/npm-release.md)
-- [签名与 Release 说明](./docs/signing-and-release.md)
-- [路线图](./docs/roadmap.md)
-
-验收记录继续保留在 repo-only 的 [`acceptance/`](./acceptance/) 目录中，不随 npm tarball 一起发布。
-
-## License
-
-本项目基于 [MIT License](./LICENSE) 发布。
+本项目采用 [MIT 许可证](./LICENSE)。

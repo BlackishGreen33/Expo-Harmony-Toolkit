@@ -30,16 +30,15 @@ const v2NonDeviceCloseoutPath = path.join(
   'v2.0.0-non-device-closeout.md',
 );
 
-function getLocalLinks(contents: string): string[] {
-  const markdownMatches = contents.matchAll(/\[[^\]]+\]\((\.\/[^)]+)\)/g);
-  const htmlMatches = contents.matchAll(/href="(\.\/[^"]+)"/g);
-
+function documentationLinks(contents: string): string[] {
   return Array.from(
-    new Set([
-      ...Array.from(markdownMatches, (match) => match[1]),
-      ...Array.from(htmlMatches, (match) => match[1]),
-    ]),
+    contents.matchAll(/(?:\]\(|href=")([^)"\s]+)/g),
+    ([, url]) => url,
   );
+}
+
+function shellBlocks(contents: string): string[] {
+  return Array.from(contents.matchAll(/```bash\n([\s\S]*?)\n```/g), ([, commands]) => commands);
 }
 
 function extractGeneratedBlock(contents: string, markerName: string): string {
@@ -63,62 +62,83 @@ describe('documentation metadata', () => {
     expect(await fs.readFile(licensePath, 'utf8')).toContain('MIT License');
   });
 
-  it('keeps the bilingual readmes cross-linked and all local links valid', async () => {
-    const readmeZh = await fs.readFile(readmeZhPath, 'utf8');
-    const readmeEn = await fs.readFile(readmeEnPath, 'utf8');
-    const linkedFiles = [
-      ...getLocalLinks(readmeZh),
-      ...getLocalLinks(readmeEn),
-    ];
-
-    expect(readmeZh).toContain('href="./README.en.md"');
-    expect(readmeEn).toContain('href="./README.md"');
-    for (const readme of [readmeZh, readmeEn]) {
-      expect(readme).toContain('img.shields.io/npm/v/expo-harmony-toolkit/latest');
-      expect(readme).toContain('actions/workflows/ci.yml/badge.svg?branch=main');
-      expect(readme).toContain('/releases/latest');
-      expect(readme).toContain('acceptance/v2.0.0-acceptance.md');
+  it('keeps the two quick starts, version and release evidence in sync', async () => {
+    const zh = await fs.readFile(readmeZhPath, 'utf8');
+    const en = await fs.readFile(readmeEnPath, 'utf8');
+    expect(documentationLinks(zh)).toContain('./README.en.md');
+    expect(documentationLinks(en)).toContain('./README.md');
+    expect(shellBlocks(zh)).toEqual(shellBlocks(en));
+    expect(shellBlocks(zh).join('\n')).toContain('pnpm exec expo-harmony doctor');
+    expect(shellBlocks(zh).join('\n')).toContain('pnpm run harmony:build:debug');
+    expect(shellBlocks(zh).join('\n')).toContain('pnpm exec expo-harmony build-hap --mode debug');
+    for (const contents of [zh, en]) {
+      expect(contents).toContain(`\`v${TOOLKIT_VERSION}\``);
+      expect(contents).toContain('img.shields.io/npm/v/expo-harmony-toolkit/latest');
+      expect(contents).toContain('actions/workflows/ci.yml/badge.svg?branch=main');
+      expect(contents).toContain('acceptance/v2.0.0-acceptance.md');
+      expect(contents).toContain('https://github.com/Muxi-X/ccnubox_rn/pull/278');
+      expect(contents).toContain('./docs/roadmap.md');
+      expect(contents).toContain('./docs/support-matrix.md');
     }
-    expect(readmeZh).toContain('稳定版本发布到 `latest`。v2 prerelease 版本发布到 `next`');
-    expect(readmeEn).toContain('Stable versions publish to `latest`. v2 prereleases publish to `next`');
-    expect(readmeZh).toContain('./docs/v2-sample-lanes.md');
-    expect(readmeEn).toContain('./docs/v2-sample-lanes.md');
-    expect(readmeZh).toContain('expo55-rnoh082-ui-stack');
-    expect(readmeEn).toContain('expo55-rnoh082-ui-stack');
-    expect(readmeZh).toContain('./docs/official-ui-stack-sample.md');
-    expect(readmeEn).toContain('./docs/official-ui-stack-sample.md');
-    expect(readmeZh).toContain('`latest` 只承诺完整验收的 `verified` 能力');
-    expect(readmeEn).toContain('The support commitment for `latest` covers fully accepted `verified` capabilities');
-    expect(readmeZh).toContain('`next`');
-    expect(readmeEn).toContain('`next`');
-    expect(readmeZh).toContain('`evidenceSource.device=manual-doc`');
-    expect(readmeEn).toContain('`evidenceSource.device=manual-doc`');
-    expect(readmeZh).toContain('`buildabilityRisk`');
-    expect(readmeEn).toContain('`buildabilityRisk`');
-    expect(readmeZh).toContain('`coverageProfile`');
-    expect(readmeEn).toContain('`coverageProfile`');
-    expect(readmeZh).toContain('`nextActions`');
-    expect(readmeEn).toContain('`nextActions`');
-    expect(readmeZh).toContain('catalog 外项目 intake 分类');
-    expect(readmeEn).toContain('catalog-out intake classification');
-    expect(readmeZh).toContain('`expo-secure-store`');
-    expect(readmeEn).toContain('`expo-secure-store`');
-    expect(readmeZh).toContain('`@react-native-async-storage/async-storage`');
-    expect(readmeEn).toContain('`@react-native-async-storage/async-storage`');
-    expect(readmeZh).toContain('`react-native-screens`');
-    expect(readmeEn).toContain('`react-native-screens`');
-    expect(readmeZh).toContain('`react-native-safe-area-context`');
-    expect(readmeEn).toContain('`react-native-safe-area-context`');
-    expect(readmeZh).toContain('./acceptance/');
-    expect(readmeEn).toContain('./acceptance/');
-    expect(readmeZh).toContain('./acceptance/v1.8.x-capability-board.md');
-    expect(readmeEn).toContain('./acceptance/v1.8.x-capability-board.md');
-    expect(readmeZh).not.toContain('./docs/v1.7.3-acceptance.md');
-    expect(readmeEn).not.toContain('./docs/v1.7.3-acceptance.md');
+  });
 
-    for (const link of linkedFiles) {
-      const target = path.resolve(repoRoot, link);
-      expect(await fs.pathExists(target)).toBe(true);
+  it('resolves relative links inside the npm package and checks repository references', async () => {
+    const { files } = await fs.readJson(packageJsonPath) as { files: string[] };
+    const published = new Set(files);
+    for (const file of files.filter((name) => name.endsWith('.md'))) {
+      const contents = await fs.readFile(path.join(repoRoot, file), 'utf8');
+      for (const link of documentationLinks(contents)) {
+        const [location, anchor] = link.split('#');
+        const source = location.match(/^https:\/\/github\.com\/BlackishGreen33\/Expo-Harmony-Toolkit\/(?:tree|blob)\/main\/(.+)$/);
+        if (!source && /^https?:/.test(location)) continue;
+        const target = source?.[1] ?? (location ? path.posix.join(path.posix.dirname(file), location) : file);
+        if (!source) expect(published).toContain(target);
+        await fs.access(path.join(repoRoot, target));
+        if (anchor && !source) {
+          const linked = await fs.readFile(path.join(repoRoot, target), 'utf8');
+          const headings = Array.from(linked.matchAll(/^#+ (.+)$/gm), ([, title]) =>
+            title.toLowerCase().replace(/ /g, '-'),
+          );
+          expect(headings).toContain(anchor);
+        }
+      }
+    }
+  });
+
+  it('checks the documented sample commands against the workspace scripts and their build prerequisites', async () => {
+    const { V2_SAMPLE_PROJECTS: projects } = require('../scripts/v2-sample-lanes.js') as {
+      V2_SAMPLE_PROJECTS: Array<{ root: string; targetTier: string; expectedCoverageProfile: string }>;
+    };
+    const samples = await fs.readFile(path.join(repoRoot, 'docs/v2-sample-lanes.md'), 'utf8');
+    for (const { root, targetTier, expectedCoverageProfile } of projects) {
+      const row = samples.split('\n').find((line) => line.includes(path.basename(root)));
+      expect(row).toContain(`\`${targetTier}\``);
+      expect(row).toContain(`\`${expectedCoverageProfile}\``);
+    }
+    const { files } = await fs.readJson(packageJsonPath) as { files: string[] };
+    const guides = files.filter((file) => /^README|^docs\/(official-|v2-sample-lanes)/.test(file));
+    for (const file of guides) {
+      const blocks = shellBlocks(await fs.readFile(path.join(repoRoot, file), 'utf8'));
+      const start = blocks.find((block) => block.includes('cd examples/'));
+      if (!start) throw new Error(`Missing sample setup commands in ${file}`);
+      const lines = start.split('\n');
+      const cd = lines.findIndex((line) => line.startsWith('cd examples/'));
+      const install = lines.findIndex((line) => line.startsWith('pnpm install '));
+      expect(install).toBeGreaterThanOrEqual(0);
+      expect(lines.indexOf('pnpm build')).toBeGreaterThan(install);
+      expect(lines.indexOf('pnpm build')).toBeLessThan(cd);
+      const sample = lines[cd].slice(3);
+      expect(projects.map(({ root }) => root)).toContain(sample);
+      if (file.startsWith('docs/official-')) {
+        expect(path.basename(sample)).toBe(path.basename(file, '.md'));
+      }
+      const manifest = await fs.readJson(path.join(repoRoot, sample, 'package.json'));
+      const scripts = Array.from(blocks.join('\n').matchAll(/^pnpm run (\S+)$/gm), ([, name]) => name);
+      expect(scripts).toContain('harmony:init');
+      expect(scripts).toContain('harmony:bundle');
+      for (const name of scripts) {
+        expect(manifest.scripts[name]).toContain('../../bin/expo-harmony.js');
+      }
     }
   });
 
@@ -197,7 +217,6 @@ describe('documentation metadata', () => {
   it('keeps package metadata aligned with the public repository and license', async () => {
     const packageJson = await fs.readJson(packageJsonPath);
 
-    expect(TOOLKIT_VERSION).toBe('2.0.0');
     expect(packageJson.version).toBe(TOOLKIT_VERSION);
     expect(packageJson.license).toBe('MIT');
     expect(packageJson.repository?.url).toBe('git+https://github.com/BlackishGreen33/Expo-Harmony-Toolkit.git');
@@ -214,72 +233,35 @@ describe('documentation metadata', () => {
     }
   });
 
-  it('keeps roadmap and release docs aligned with stable/latest plus fast-track/next', async () => {
+  it('distinguishes platform plans from release channels and links historical records', async () => {
     const roadmap = await fs.readFile(roadmapPath, 'utf8');
     const npmRelease = await fs.readFile(npmReleasePath, 'utf8');
     const supportMatrix = await fs.readFile(supportMatrixPath, 'utf8');
+    const changelog = await fs.readFile(path.join(repoRoot, 'CHANGELOG.md'), 'utf8');
+    for (const section of ['## 中文', '## English']) {
+      const body = roadmap.split(section)[1]?.split('\n## ')[0];
+      expect(body).toContain('expo-harmony');
+      expect(body).toContain('Fast Refresh');
+      expect(body).toContain('Expo Modules');
+      expect(body).toContain('acceptance/v2.0.0-acceptance.md');
+    }
+    for (const doc of [npmRelease, supportMatrix]) {
+      expect(doc).toContain('`latest`');
+      expect(doc).toContain('`next`');
+      expect(doc).toContain('acceptance/v2.0.0-acceptance.md');
+    }
+    expect(npmRelease).toContain('pnpm release:check');
+    expect(npmRelease).toContain('.github/workflows/release.yml');
+    const acceptanceEntries = await fs.readdir(acceptanceRootPath);
+    for (const entry of acceptanceEntries.filter((name) => name.endsWith('-acceptance.md'))) {
+      expect(changelog).toContain(`./acceptance/${entry}`);
+    }
+  });
+
+  it('preserves the published v1 and v2 acceptance records', async () => {
     const v1113Acceptance = await fs.readFile(v1113AcceptancePath, 'utf8');
     const v1114Acceptance = await fs.readFile(v1114AcceptancePath, 'utf8');
     const acceptanceEntries = await fs.readdir(acceptanceRootPath);
-
-    expect(roadmap).toContain('2026-05-15');
-    expect(roadmap).toContain('2026-06-15');
-    expect(roadmap).toContain('2026-08-31');
-    expect(roadmap).toContain('2026-09-30');
-    expect(roadmap).toContain('2026-10-31');
-    expect(roadmap).toContain('2026-11-15');
-    expect(roadmap).toContain('2026-11-30');
-    expect(roadmap).toContain('2026-12-31');
-    expect(roadmap).toContain('mainline capability catalog');
-    expect(roadmap).toContain('Intake Hardening + Parallel Promotion');
-    expect(roadmap).toContain('Bare Workflow Baseline + App Foundation Modules');
-    expect(roadmap).toContain('implementation baseline complete');
-    expect(roadmap).toContain('Third-party Native Wave A');
-    expect(roadmap).toContain('formal experimental onboarding');
-    expect(roadmap).toContain('Third-party Native Wave B + Regression Farm');
-    expect(roadmap).toContain('Any-project Intake Freeze');
-    expect(roadmap).toContain('released / complete');
-    expect(roadmap).toContain('v1.10.0-acceptance.md');
-    expect(roadmap).toContain('Final Blocker Burn-down');
-    expect(roadmap).toContain('v1.11.0` 是未发布的 burn-down ledger checkpoint');
-    expect(roadmap).toContain('v1.11.1` 是第一个公开 `v1.11.x`');
-    expect(roadmap).toContain('v1.11.2` 已发布到 `latest`');
-    expect(roadmap).toContain('v1.11.3` 已发布到 `latest`');
-    expect(roadmap).toContain('v1.11.4` 进行 publication-state reconciliation');
-    expect(supportMatrix).toContain('acceptance/v2.0.0-acceptance.md');
-    expect(roadmap).toContain('v1.11.0-burn-down-ledger.md');
-    expect(roadmap).toContain('v1.11.1-acceptance.md');
-    expect(roadmap).toContain('v1.11.2-acceptance.md');
-    expect(roadmap).toContain('v1.11.3-acceptance.md');
-    expect(roadmap).toContain('v1.11.4-acceptance.md');
-    expect(roadmap).toContain('sidecar.drift.requires-force');
-    expect(roadmap).toContain('auto-refreshed build-required files');
-    expect(roadmap).toContain('accepted exception');
-    expect(roadmap).toContain('不把 debug/release HAP build pass 表述为真机 device 或 runtime pass');
-    expect(roadmap).toContain('Any Expo Project Reliable Packaging');
-    expect(roadmap).toContain('任何 Expo 项目都能可靠打包成鸿蒙 App');
-    expect(roadmap).not.toContain('Long-tail Native Module Extension');
-    expect(npmRelease).toContain('`latest`');
-    expect(npmRelease).toContain('`next`');
-    expect(npmRelease).toContain('稳定工具链 patch');
-    expect(npmRelease).toContain('精确远端发布状态只记录在各版本 acceptance 文件中');
-    expect(npmRelease).not.toContain('npm `latest ->');
-    expect(npmRelease).not.toContain('当前只更新仓库代码');
-    expect(npmRelease).toContain('official-native-capabilities-sample');
-    expect(npmRelease).toContain('5 lane groups / 7 physical projects');
-    expect(npmRelease).toContain('v2 prerelease 版本发布到 `next`，稳定版本发布到 `latest`');
-    expect(npmRelease).toContain('精确远端发布状态只记录在各版本 acceptance 文件中');
-    expect(roadmap).toContain('release HAP 与 simulator 非实机 closeout 已记录在对应 acceptance');
-    expect(roadmap).not.toContain('这不代表 stable v2、release HAP、simulator 或实机 evidence 已完成');
-    expect(npmRelease).toContain('consumer production dependency graph');
-    expect(npmRelease).toContain('critical advisories 为 0');
-    expect(npmRelease).toContain('workspace/examples audit 不属于 publish hard gate');
-    expect(npmRelease).toContain('push tag 必须精确等于 `v<package version>`');
-    expect(npmRelease).toContain('`workflow_dispatch` 不要求 tag');
-    expect(npmRelease).toContain('`evidenceSource.device=manual-doc`');
-    expect(npmRelease).toContain('第一个公开 `v1.11.x`');
-    expect(npmRelease).toContain('非实机 closeout');
-    expect(npmRelease).toContain('ccnubox signed simulator app-shell gate');
     expect(v1113Acceptance).toContain('初始 readiness 记录时尚未创建 tag、发布 npm 或创建 GitHub Release');
     expect(v1113Acceptance).toContain('后续 security commit 后已发布 npm、tag 与 GitHub Release');
     expect(v1114Acceptance).toContain('publication-state reconciliation');
@@ -302,9 +284,6 @@ describe('documentation metadata', () => {
     expect(v1114Acceptance).toContain('https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/runs/31903698914');
     expect(v1114Acceptance).toContain('`31903434400` success');
     expect(v1114Acceptance).toContain('PR `#3` 已 merge');
-    const cliBuild = await fs.readFile(path.join(repoRoot, 'docs', 'cli-build.md'), 'utf8');
-    expect(cliBuild).toContain('pnpm add -D expo-harmony-toolkit@2.0.0');
-    expect(cliBuild).toContain('expo-harmony build-hap --mode release\n```');
     expect(acceptanceEntries).toEqual(
       expect.arrayContaining([
         'v1.5.1-acceptance.md',

@@ -1,81 +1,39 @@
-# 官方 UI Stack Sample 指南
+# SVG、动画和路由样例
 
-这份指南适用于仓库内的 `examples/official-ui-stack-sample`。
+[UI 样例](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-ui-stack-sample)把 Expo Router、Linking、Constants、SVG 和 Reanimated 放在同一个页面上。它用于验证 `expo55-rnoh082-ui-stack` 组合。
 
-它仍然是当前唯一的 verified UI-stack 主 sample，承担以下验证职责：
+## 构建
 
-- `expo-router`
-- `expo-linking`
-- `expo-constants`
-- `react-native-svg`
-- `react-native-reanimated`
-- `doctor -> init -> bundle -> build-hap` 的完整工具链
+样例从 npm 安装 `@react-native-oh-tpl/react-native-reanimated` 和 `@react-native-oh-tpl/react-native-svg`，版本见[配对表](./support-matrix.md#组件配对)。样例中的 Reanimated 3.6.0 会在模板同步时被修改，因此建议使用单独安装依赖的仓库副本。
 
-## 安装
+以下命令从仓库根目录开始，使用 Node.js 20 或更高版本和 pnpm 10.32.1。跳过安装脚本后，`pnpm build` 负责生成 `bin/expo-harmony.js` 所需的 `build/cli.js`。
 
 ```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
 cd examples/official-ui-stack-sample
-pnpm install --ignore-scripts
-```
-
-这里明确使用 `--ignore-scripts`，因为当前 adapter Git 依赖在 prepare 阶段可能拉取私有上游资源。
-
-## CLI 验证
-
-```bash
 pnpm run harmony:doctor:strict
 pnpm run harmony:init
-pnpm run harmony:sync-template
 pnpm run harmony:bundle
+```
+
+`doctor` 应返回 0。`init` 生成原生工程，`bundle` 才会生成 `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`。本机具备 DevEco 工具后，可以从同一样例目录构建 Debug HAP。
+
+```bash
+pnpm run harmony:env
 pnpm run harmony:build:debug
 ```
 
-## 运行时人工验收
+## 设备检查
 
-打开 App 后，至少验证：
+[签名并安装](./signing-and-release.md)后，首页应显示 `Official UI Stack Sample`、应用名和 SVG 圆环。按下 `Run reanimated spring`，圆点应在轨道上移动、旋转并回弹。`Open details route` 应打开 `/details`。返回首页后再次触发动画，页面应继续响应。
 
-- 首页能看到 `Constants.expoConfig?.name`
-- 首页能看到当前 pathname、observed URL 和 generated details URL
-- 页面能展示 SVG 圆环图形
-- 点击 motion rail 时有可见位移、旋转与回弹
-- 点击 `Open details route` 后能跳到 `/details`
-- 在 `/details` 点击返回后能回首页
-- 动画、路由、SVG 不会互相破坏
+## 原生组件缺失时
 
-## Release 路径
+| 现象 | 检查位置 |
+| --- | --- |
+| `doctor` 提示缺少依赖或声明不符 | 应用包和适配包是否配对，适配包是否使用准确的版本声明 |
+| JS 打包成功，设备没有显示组件 | `harmony/oh-package.json5` 中的 HAR 引用、`RNOHPackagesFactory.ets`、`RNOHPackagesFactory.h` 和 `autolinking.cmake` 中的注册 |
+| 动画异常，路由仍可用 | Reanimated 的 JS 源码、Babel worklet 插件和鸿蒙适配包是否匹配 |
 
-如果要继续验证 release 构建，先准备本地签名覆盖文件：
-
-```bash
-cp .expo-harmony/signing.local.example.json .expo-harmony/signing.local.json
-$EDITOR .expo-harmony/signing.local.json
-pnpm run harmony:env
-pnpm run harmony:build:release
-```
-
-说明：
-
-- `.expo-harmony/signing.local.example.json` 是可直接复制的本地 signing 範本
-- `.expo-harmony/signing.local.json` 是本地 signing 入口
-- signing 缺失时，release 构建应明确失败，而不是假成功
-
-## Harmony sidecar 预期产物
-
-执行 `harmony:init` 或 `harmony:bundle` 后，至少应生成：
-
-- `harmony/oh-package.json5`
-- `harmony/entry/src/main/ets/RNOHPackagesFactory.ets`
-- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h`
-- `harmony/entry/src/main/cpp/autolinking.cmake`
-- `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`
-
-当前细节：
-
-- `reanimated` 与 `svg` 会进入 `RNOHPackagesFactory.*` 与 `autolinking.cmake`
-- `reanimated` 与 `svg` 会作为 `.har` 依赖出现在 `harmony/oh-package.json5`
-
-如果需要看更完整的构建与发布说明，继续阅读：
-
-- [CLI 构建指南](./cli-build.md)
-- [支持矩阵](./support-matrix.md)
-- [npm 发布说明](./npm-release.md)
+[CLI 指南](./cli-build.md)说明了自动链接文件的覆盖规则和平台别名。相机、定位等功能由[原生模块样例](./official-native-capabilities-sample.md)另行验证。

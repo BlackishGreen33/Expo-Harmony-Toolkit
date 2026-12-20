@@ -1,61 +1,35 @@
-# 官方 App Shell Sample 指南
+# 路由与深链接样例
 
-这份指南适用于仓库内的 `examples/official-app-shell-sample`。
+[App Shell 样例](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-app-shell-sample)用同一个详情页检查三种导航入口。页面同时显示 Expo Constants 中的应用名、当前路径、收到的 URL 和生成的链接，便于区分导航状态与系统传入的 URL。
 
-从 `v1.7.x` 开始，它的定位不再只是“回归基线”，而是最小可理解的 App Shell 开发者 sample。它专门展示：
+## 构建
 
-- `expo-router`
-- `expo-linking`
-- `expo-constants`
-- 当前 pathname / observed URL / generated URL
-- router push、`Link` 组件、generated deep link 三条最核心入口
-
-## 使用方式
+以下命令从 Toolkit 仓库根目录开始，使用 Node.js 20 或更高版本和 pnpm 10.32.1。已编译 CLI 的工作区可以直接进入样例目录。
 
 ```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
 cd examples/official-app-shell-sample
-pnpm install --ignore-scripts
 pnpm run harmony:doctor:strict
 pnpm run harmony:init
-pnpm run harmony:sync-template
 pnpm run harmony:bundle
-pnpm run harmony:build:debug
 ```
 
-## 运行时成功标准
+`doctor` 应报告 `verified` 和 `eligible`。`init` 生成 `index.harmony.js`，Metro 从这个入口打包。具备 DevEco 环境后，样例目录下的 `pnpm run harmony:build:debug` 会生成 HAP。[签名指南](./signing-and-release.md)涵盖安装和 Release 构建。
 
-打开 App 后，至少确认：
+## 导航行为
 
-- 首页能看到 `Constants.expoConfig?.name`
-- 首页能看到当前 pathname、observed URL、generated details URL
-- 点击 `Push /details with router` 后能进入 `/details`
-- 点击 `Open details with Link component` 后能进入 `/details`
-- 点击 `Open generated deep link` 后，也能把同一个 App 壳子解析到 `/details`
-- 在 `/details` 点击返回后能回首页
+| 页面操作 | 应用应显示的结果 |
+| --- | --- |
+| 首页的 `Inspect app-shell state` | 应用名、当前路径及已收到的 URL。尚未收到链接时 URL 可以为空 |
+| `Push /details with router` | `Details Route` 页的路径为 `/details`，返回后回到首页 |
+| `Open details with Link component` | 声明式链接打开同一页 |
+| `Open generated deep link` | 系统把链接交回应用，路由解析到 `/details` |
 
-## Release 路径
+生成的入口模块把 `expo.scheme` 注册到 `viewData`。冷启动时，RNOH 将 `launchURI` 传入 worker，鸿蒙打包路径会等待初始 URL。测试冷启动时需要先结束应用进程，再由外部打开首页生成的链接。应用内跳转成功只能说明进程已运行时的行为。
 
-如果要继续验证 release 构建，先准备本地签名覆盖文件：
+## 定位链接问题
 
-```bash
-cp .expo-harmony/signing.local.example.json .expo-harmony/signing.local.json
-$EDITOR .expo-harmony/signing.local.json
-pnpm run harmony:env
-pnpm run harmony:build:release
-```
+`doctor` 报告 `config.scheme.missing` 或 `config.router_plugin.missing` 时，检查点是 Expo 配置中的 `scheme` 和 `plugins`。`dependency.router_peer_missing` 对应 `expo-linking` 或 `expo-constants`。如果应用还要通过 `Linking.canOpenURL` 查询支付等外部协议，鸿蒙模块的 `querySchemes` 也需要声明对应协议。
 
-说明：
-
-- `.expo-harmony/signing.local.example.json` 是可直接复制的本地 signing 範本
-- `.expo-harmony/signing.local.json` 是本地 signing 入口
-- signing 缺失时，`harmony:env` 和 `harmony:build:release` 会明确提示，不会静默跳过
-
-## 边界
-
-这个 sample 只负责 App Shell 入门路径，不负责：
-
-- `react-native-svg`
-- `react-native-reanimated`
-- preview native capability
-
-如果你要看 verified UI-stack 主线，请改用 [官方 UI Stack sample 指南](./official-ui-stack-sample.md)。
+这个样例不加载 SVG 和 Reanimated。涉及原生组件的路由问题可以继续对照 [UI 样例](./official-ui-stack-sample.md)。

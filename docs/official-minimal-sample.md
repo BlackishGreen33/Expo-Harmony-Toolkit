@@ -1,66 +1,37 @@
-# 官方最小 Sample 指南
+# 第一个鸿蒙应用
 
-这份指南适用于仓库内的 `examples/official-minimal-sample`。
+[最小样例](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-minimal-sample)用于确认开发机可以生成鸿蒙工程、打包 JavaScript 和构建 HAP。它使用一个 React Native 页面，不依赖 Expo Router、动画、SVG 或预览模块。
 
-它仍然是仓库里最小的官方 sample，但从 `v1.7.x` 开始不再把自己描述成“空白 smoke baseline”。它的定位是：
+## 从源代码生成 JS 包
 
-- 让新开发者一眼看懂最短 `doctor -> init -> bundle -> build-hap` 链路
-- 验证受管 Harmony sidecar 的最小稳定产物
-- 明确说明它不覆盖 router、UI-stack、native capability
-
-## 使用方式
+工作目录是 [Toolkit 仓库](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit)根目录。样例通过 `node ../../bin/expo-harmony.js` 调用本地 CLI，因此安装依赖后还需要编译 TypeScript。仓库使用 pnpm 10.32.1，Node.js 最低版本为 20。
 
 ```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
 cd examples/official-minimal-sample
-pnpm install --ignore-scripts
 pnpm run harmony:doctor:strict
 pnpm run harmony:init
-pnpm run harmony:sync-template
 pnpm run harmony:bundle
+```
+
+| 步骤 | 成功标志 |
+| --- | --- |
+| `harmony:doctor:strict` | `Eligibility: eligible`，退出码 0 |
+| `harmony:init` | 样例下出现 `harmony/`、`metro.harmony.config.js` 和 `.expo-harmony/manifest.json` |
+| `harmony:bundle` | `Status: succeeded`，生成 `harmony/entry/src/main/resources/rawfile/bundle.harmony.js` |
+
+若出现 `Cannot find module '../build/cli'`，原因是仓库根目录还没有编译出的 `build/cli.js`。在根目录执行 `pnpm build` 后即可重新运行样例脚本。
+
+## 本地构建和运行
+
+以下命令沿用样例目录。DevEco Studio、HarmonyOS SDK 和构建工具需要安装在本机。
+
+```bash
+pnpm run harmony:env
 pnpm run harmony:build:debug
 ```
 
-## 运行时成功标准
+`.expo-harmony/build-report.json` 记录产物路径。具备[对应签名](./signing-and-release.md)后，开发者可以从 DevEco Studio 打开该样例的 `harmony/` 工程并在目标设备上运行。首页会显示 `Official Minimal Sample`、`EXPO_HARMONY_V2_SAMPLE:official-minimal` 和 `Core chain`。
 
-打开 App 后，至少确认：
-
-- 页面能正常启动
-- 页面清楚显示这条 sample 验证的是最短构建链路
-- 页面清楚区分“验证什么”和“故意不包含什么”
-- `bundle.harmony.js` 成功产出
-- 生成的 Harmony sidecar 保持最小且稳定，不被 router 或 UI-stack 逻辑污染
-
-## Release 路径
-
-如果要继续验证 release 构建，先准备本地签名覆盖文件：
-
-```bash
-cp .expo-harmony/signing.local.example.json .expo-harmony/signing.local.json
-$EDITOR .expo-harmony/signing.local.json
-pnpm run harmony:env
-pnpm run harmony:build:release
-```
-
-说明：
-
-- `.expo-harmony/signing.local.example.json` 是可直接复制的本地 signing 範本
-- `.expo-harmony/signing.local.json` 是本地 signing 入口
-- toolkit 只会把非密钥 signing 引用写进 `harmony/build-profile.json5`；`storePassword` 与 `keyPassword` 会留在本地 signing 文件，并在 Hvigor build 期间临时注入后恢复
-- 如果 signing 没配置，`harmony:env` 会明确报缺失；这属于预期阻断
-
-## 不覆盖的内容
-
-这个 sample 故意不包含：
-
-- `expo-router`
-- `expo-linking`
-- `expo-constants`
-- `react-native-svg`
-- `react-native-reanimated`
-- 任意 preview native capability
-
-如果你要验证这些内容，请改用：
-
-- [官方 App Shell sample 指南](./official-app-shell-sample.md)
-- [官方 UI Stack sample 指南](./official-ui-stack-sample.md)
-- [官方 Native Capabilities sample 指南](./official-native-capabilities-sample.md)
+[路由样例](./official-app-shell-sample.md)在这个基础上增加深链接。[UI 样例](./official-ui-stack-sample.md)还会加载两个原生组件适配包。

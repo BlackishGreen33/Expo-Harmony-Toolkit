@@ -1,201 +1,50 @@
-# 官方 Native Capabilities Sample
+# Expo 原生模块样例
 
-路径：`examples/official-native-capabilities-sample`
+[原生模块样例](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-native-capabilities-sample)提供九个功能页面和一页离线检查。文件、选图和定位有部分人工真机记录，其余功能的验证范围见[支持矩阵](./support-matrix.md#预览模块)。应用调用的 API、权限、失败处理都需要在目标设备上核对。
 
-这个 sample 是官方 preview native-capability 与 `v1.9.0` app-foundation walkthrough。构建、模拟器回调、尚未实现的接口和真机 / release 证据分别验收；打包成功不代表所有按钮都有原生实现。
+## 构建预览样例
 
-从 `v1.8.x` 开始，这个 sample 的角色会固定成两层：
-
-- combined smoke：负责四项 preview capability 的总回归
-- per-capability acceptance：每条 route 继续单独维护 device / release 记录，不再让 combined smoke 代替单项证据
-
-标记说明：
-
-- `🟡` 当前可用子集：这部分已经有可信实现，样例和模拟器路径可用；下一步主要缺真机 / release 证据
-
-## 当前覆盖
-
-- `expo-file-system`
-- `expo-image-picker`
-- `expo-location`
-- `expo-camera`
-- `expo-secure-store`
-- `expo-asset`
-- `expo-device`
-- `expo-clipboard`
-- `expo-haptics`
-
-当前 route：
-
-- `/file-system`
-- `/image-picker`
-- `/location`
-- `/camera`
-- `/secure-store`
-- `/asset`
-- `/device`
-- `/clipboard`
-- `/haptics`
-
-对应的逐 capability 追踪板见：
-
-- [v1.8.x capability board](../acceptance/v1.8.x-capability-board.md)
-
-## 每条 route 的真实范围
-
-### `/file-system`
-
-`🟡 当前可用子集`：
-
-- sandbox 目录创建
-- UTF-8 写入 / 读回
-- base64 roundtrip
-- append / partial read
-- `getInfoAsync({ md5: true })`
-- `downloadAsync`
-- 清理生成产物
-
-### `/image-picker`
-
-`🟡 当前可用子集`：
-
-- media permission
-- camera permission
-- 单选图库选择
-- 多选图库选择
-- mixed image+video library selection
-- system photo capture
-- system video capture
-- pending result 恢复
-- image / video asset metadata 展示
-- `allowsEditing`／`aspect` 使用 Image Kit 裁切對話框，支援移動、縮放、確認／取消與實際像素輸出；`quality` 重新編碼
-- SDK 57 模擬器已取得 4:3 裁切 PNG，亦驗證取消；相機成功產物仍需可用影像來源
-
-### `/location`
-
-`🟡 当前可用子集`：
-
-- foreground permission
-- background permission
-- `getCurrentPositionAsync`
-- `watchPositionAsync`
-- `getHeadingAsync`
-- `watchHeadingAsync`
-- `geocodeAsync`
-- `reverseGeocodeAsync`
-
-说明：
-
-- 背景权限按 Harmony 的独立后台权限契约暴露，不伪装成 Expo 的完全同构平台行为
-- heading 使用 Harmony 传感器方向语义，属于最接近 Expo 的等价语义，不复用 GPS `direction`
-
-### `/camera`
-
-目前接線與證據邊界（2026-09-19）：
-
-- camera／microphone permission bridge；`CameraView` 的 XComponent surface 接入 Camera Kit input、preview、photo／video session。
-- `onCameraReady` 等待原生第一幀；pause／resume 操作 preview output；卸載及背景切換釋放原生資源。
-- PhotoOutput 回呼寫入 JPEG；AVRecorder 提供 start／stop／pause／resume，完成後讀取實際影片 metadata，不以本機狀態或取消結果冒充拍攝成功。
-- `2.0.0-next.4` 的 Expo 55／56／57 native sample 在 HarmonyOS 6.0.2（API 22）模擬器使用 Mac 攝影機，均取得可解碼的 `720×1280` JPEG；首張照片依序為 `315820`、`314404`、`315553` bytes。這是既有測試簽名 HAP 的本日重測，沒有重新構建或發包；HAP 雜湊與操作結果見 [Camera acceptance 的模擬器紀錄](../acceptance/v1.8.x-expo-camera-device.md#2026-09-19-模擬器重測)。
-- 三個 SDK 均驗證背景後回到前景可再拍照，背景清理完成後 CameraService 的 active cameras／sessions 均為 `0`；SDK 56 另驗證返回 sample 首頁後釋放。SDK 57 暫停／恢復後取得新照片，但首次嘗試曾發生一次 `30s` 拍照逾時，後續相同操作未穩定重現，原因未定，不能宣稱生命週期驗收全部通過。
-- 錄影及完整權限／重試矩陣仍未驗證。6.0.2 模擬器使用本機攝影機；虛擬圖片輸入自 26.0.0 才提供，見[華為模擬器攝影機說明](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/ide-emulator-more-features)。
-- 範圍是面向／模式、預覽與基本拍攝控制；鏡頭列舉、尺寸列舉、條碼掃描等完整 Expo Camera API 未涵蓋，`device=false`／`release=false` 不變。
-
-### `/secure-store`
-
-`🟡 v1.9 app-foundation baseline`：
-
-- `isAvailableAsync`
-- Harmony Asset Store 加密儲存：`setItemAsync` / `getItemAsync`，重啟後可讀回
-- 同步 `setItem` / `getItem`，`keychainService` 隔離
-- `deleteItemAsync`
-- 不支援的生物辨識、密碼保護及共享 access group 明確拒絕；真機及 release 驗收仍待補
-
-### `/asset`
-
-`🟡 v1.9 app-foundation baseline`：
-
-- `Asset.fromURI`
-- `Asset.loadAsync`
-- Metro module metadata、打包 rawfile 資源解析與快取
-- HTTP / base64 data URI 實際寫入本機快取；失敗不標為 downloaded
-- `useAssets` 非同步完成；真機及 release 驗收仍待補
-
-### `/device`
-
-`🟡 v1.9 app-foundation baseline`：
-
-- Harmony `deviceInfo` 與系統記憶體資料，識別 emulator
-- `getDeviceTypeAsync`
-- real device model/build/hardware metadata 仍待 device / release evidence
-
-### `/clipboard`
-
-`🟡 v1.9 app-foundation baseline`：
-
-- 系統 pasteboard 文字 / HTML 寫入與權限感知讀取
-- `hasStringAsync`
-- URL helper roundtrip
-- 圖片讀寫、尺寸與 change events；原生失敗不吞錯
-
-### `/haptics`
-
-`🟡 v1.9 app-foundation baseline`：
-
-- `selectionAsync`
-- `impactAsync`
-- `notificationAsync`
-- 呼叫 Harmony vibrator，以不同 touch duration 對應樣式並傳回原生錯誤；物理回饋品質待真機驗證
-
-### `/foundation-check`
-
-單一離線檢查頁驗證 SecureStore 同步 / 非同步 / service 隔離、內建 SVG 與 PNG data URI 的實際快取內容、`useAssets`、系統剪貼簿文字 / HTML / URL / 圖片，以及 Device metadata。頁面顯示 RNOH 原生安全區及 frame，供旋轉與邊距檢查。此頁不連接正式 API，也不代替逐項真機驗收。
-
-## 推荐命令
+以下命令从 Toolkit 仓库根目录开始，使用 Node.js 20 或更高版本和 pnpm 10.32.1。
 
 ```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
 cd examples/official-native-capabilities-sample
 pnpm run harmony:doctor:preview
-pnpm run harmony:sync-template
+pnpm run harmony:init
 pnpm run harmony:bundle
-pnpm run harmony:build:debug
 ```
 
-如果要确认它为什么不能进入 `verified`：
+`harmony:doctor:preview` 的预期结果是 `Target tier: preview` 和 `Eligibility: eligible`。`harmony:doctor:strict` 预期返回 2。`init` 也会输出一份按 `verified` 检查的报告，因此这里出现 `ineligible` 时需要先核对目标级别。两个结果可以同时成立。
 
-```bash
-pnpm run harmony:doctor:strict
-```
+DevEco 环境就绪后，样例目录下的 `pnpm run harmony:build:debug` 会构建 HAP。真机和 Release 的配置见[签名与安装](./signing-and-release.md)。
 
-预期结果：
+## 页面和验收内容
 
-- `doctor --target-tier preview`：通过
-- `doctor --strict`：失败，因为 preview capability 仍然不在 verified allowlist
-- `sync-template`：产出 preview shims、Harmony permissions、toolkit telemetry
-- `bundle`：成功产出 `bundle.harmony.js`
-- `build-hap --mode debug`：可进入 debug HAP 构建路径
+表格列出每个页面可以检查的行为和还要验证的边界。最新的自动化与人工证据由[支持矩阵](./support-matrix.md)分别记录。
 
-## Release 路径
+| 页面 | 已接入的行为 | 设备检查重点 |
+| --- | --- | --- |
+| `/file-system` | 沙箱目录、UTF-8 和 Base64 读写、追加与部分读取、MD5、下载、清理 | 回读内容与原文件一致。HTTP 失败、超出 25 MiB 上限或写入不完整时，原目标文件仍可读取 |
+| `/image-picker` | 单选、多选、图片与视频、系统拍摄、结果恢复、裁剪与重新编码 | 系统选图器使用所选文件的授权。取消后不会再次弹出选择器。确认后检查缓存 URI、文件名、尺寸和实际像素 |
+| `/location` | 前后台权限、单次定位、位置与方向订阅、地址转换 | 取消订阅和销毁实例后停止事件。方向来自传感器，精度、真北偏角与后台权限需要独立判断 |
+| `/camera` | 相机和麦克风权限、Camera Kit 预览、拍照与录像控制 | 首帧、暂停恢复、前后台切换、照片解码、视频保存和资源释放分别检查 |
+| `/secure-store` | Harmony Asset Store 的同步和异步读写、删除、`keychainService` 隔离 | 重启后回读，跨服务隔离。生物识别、密码保护和共享访问组等未实现选项会被拒绝 |
+| `/asset` | `Asset.fromURI`、`Asset.loadAsync`、`useAssets`、内置资源、HTTP 和 data URI 缓存 | 缓存文件实际可读，下载失败时 `downloaded` 不能为真 |
+| `/device` | 设备类型、型号、系统构建信息和内存信息 | 与目标设备信息核对，模拟器与真机各自记录 |
+| `/clipboard` | 文字、HTML、URL、图片、变化事件与 `hasStringAsync` | 写入结果和权限受限的读取分别验收，拒绝授权时保留原生错误 |
+| `/haptics` | `selectionAsync`、`impactAsync`、`notificationAsync` | 设备是否产生实际振动、触感是否有差异、不可用时是否返回错误 |
 
-如果要继续验证 release 构建，先准备本地签名覆盖文件：
+`/foundation-check` 可以离线检查 SecureStore、Asset、Device 和 Clipboard 的组合行为。剪贴板读取涉及 `ohos.permission.READ_PASTEBOARD`，受限权限的签名要求见[签名指南](./signing-and-release.md)。
 
-```bash
-cp .expo-harmony/signing.local.example.json .expo-harmony/signing.local.json
-$EDITOR .expo-harmony/signing.local.json
-pnpm run harmony:env
-pnpm run harmony:build:release
-```
+## 相机和选图的证据边界
 
-说明：
+[相机验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v1.8.x-expo-camera-device.md)保存了预发布构建在 HarmonyOS 6.0.2 模拟器上的测试。Expo 55、56、57 样例都取得过可解码的 JPEG。SDK 57 在暂停和恢复后的第一次尝试中出现过一次 30 秒超时，后续重试成功。该记录没有覆盖完整录像、权限、重试和真机生命周期。
 
-- `.expo-harmony/signing.local.example.json` 是可直接复制的本地 signing 範本
-- `.expo-harmony/signing.local.json` 是本地 signing 入口
-- toolkit 只会把非密钥 signing 引用写进 `harmony/build-profile.json5`；`storePassword` 与 `keyPassword` 会留在本地 signing 文件，并在 Hvigor build 期间临时注入后恢复
-- 即使 release 构建可走通，在没有真机前，这四项能力也仍保持 `preview`
+`CameraView` 已接入基本预览和拍摄控制，镜头枚举、尺寸枚举和条码扫描仍有缺口。系统选图、系统拍摄和内嵌相机是三条不同路径，某一条成功时仍需单独记录另外两条。
 
-## 当前结论
+## 如何记录一次结果
 
-- 这个 sample 属于 `preview` 主线，不等于已经进入 `verified`
-- `doctor-report.json` 与 `toolkit-config.json` 中的 `runtimeMode` / `evidence.*` 会如实反映这些能力距离 verified 还缺哪些证据
-- 当前重点是“bundle/debug baseline 可重复、核心流清楚、文档一致”
-- 等未来补齐真机 gate 后，才讨论 capability promotion
+一条可复核的结果包含样例与页面、应用及 Toolkit 版本、HAP 摘要、签名类型、设备或模拟器、系统版本、初始权限、操作、实际回调和最终产物。失败、取消和重试各自保留结果。涉及位置、图片、剪贴板和凭据时，公开记录只包含脱敏信息。
+
+[历史验收目录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/acceptance)保留各版记录。[七个样例的构建检查](./v2-sample-lanes.md)说明 npm 发布前会自动覆盖哪些步骤。

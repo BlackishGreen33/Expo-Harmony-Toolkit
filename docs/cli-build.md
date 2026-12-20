@@ -1,213 +1,134 @@
-# CLI 构建指南
+# Expo 项目如何构建鸿蒙应用
 
-Toolkit v2 支持 Expo SDK 55–57 的 Managed/CNG 项目进入鸿蒙构建检查。唯一 `verified` 矩阵是 `expo55-rnoh082-ui-stack`。`doctor` 会报告项目的支持层级、阻塞原因和下一步。 [支持矩阵](./support-matrix.md)
+以下命令使用项目本地的 `expo-harmony` CLI，工作目录是包含 `package.json` 的 Expo 应用根目录。首次试跑也可以从[最小样例](./official-minimal-sample.md)开始。样例调用仓库编译出的 CLI，应用使用 npm 包，两者的安装方式不同。
 
-CLI 命令集合不变：
+## 接入前的检查
 
-- `doctor`
-- `init`
-- `sync-template`
-- `env`
-- `bundle`
-- `build-hap`
-
-## 新项目接入
-
-在首次接入 Harmony 的项目根目录执行。
+Node.js 最低版本为 20。应用需要能读取的 Expo 配置、`package.json` 和安装好的依赖。`doctor` 和 JavaScript 打包可以在没有 DevEco Studio 的机器上运行。
 
 ```bash
-expo-harmony doctor --strict
-expo-harmony doctor --target-tier preview
-expo-harmony init
-expo-harmony env --strict
-expo-harmony bundle
-expo-harmony build-hap --mode debug
+pnpm add -D expo-harmony-toolkit
+pnpm exec expo-harmony doctor --json
 ```
 
-职责划分：
+npm 项目的安装命令为 `npm install -D expo-harmony-toolkit`，安装后可用 `npx expo-harmony` 代替下文的 `pnpm exec expo-harmony`。
 
-- `doctor --strict` 负责项目是否落入公开矩阵
-- `doctor --target-tier preview` 负责项目是否至少落在 preview 支持层
-- `init` / `sync-template` 负责受管 sidecar 与 autolinking 产物
-- `env --strict` 负责构建机是否 ready
-- `bundle` 负责 `bundle.harmony.js`
-- `build-hap` 负责串起 bundle、`ohpm`、`hvigor`
+`doctor` 读取项目的版本、标识、依赖和插件。它不会下载缺失的适配包。报告中的 `targetTier`、`eligibility` 和 `blockingIssues` 分别回答检查范围、是否符合条件、还有哪些阻塞项。`nextActions` 列出建议处理顺序。
 
-当前 preview capability onboarding 范围：
+| 使用目的 | 命令 | 如何判定 |
+| --- | --- | --- |
+| 查看默认诊断 | `pnpm exec expo-harmony doctor` | 目标为 `verified`，检查结果见 `Eligibility` |
+| CI 要求正式支持 | `pnpm exec expo-harmony doctor --strict` | 符合条件返回 0，不符合返回 2 |
+| 评估预览组合 | `pnpm exec expo-harmony doctor --target-tier preview --json` | 同时检查 `targetTier` 和 `eligibility` |
+| 评估实验模块或 bare 项目 | `pnpm exec expo-harmony doctor --target-tier experimental --json` | 同上，范围包括前两个级别 |
 
-- `expo-file-system`
-- `expo-image-picker`
-- `expo-location`
-- `expo-camera`
-- `expo-secure-store`
-- `expo-asset`
-- `expo-device`
-- `expo-clipboard`
-- `expo-haptics`
+普通诊断可以在 `ineligible` 时返回 0。`--strict` 会把目标固定为 `verified`，即使同时指定了 `--target-tier preview`。预览项目可以在 CI 中按报告内容判断。以下命令在项目根目录保存单独的报告，避免后续 `init` 重写默认报告。
 
-当前 experimental formal slice：
+```bash
+pnpm exec expo-harmony doctor --target-tier preview --output .expo-harmony/preview.json &&
+node -e "const r = require('./.expo-harmony/preview.json'); process.exitCode = r.targetTier === 'preview' && r.eligibility === 'eligible' ? 0 : 1"
+```
 
-- `react-native-gesture-handler`
-- `@react-native-async-storage/async-storage`
-- `react-native-screens`
-- `react-native-safe-area-context`
-- `react-native-webview`
-- `jpush-react-native`
-- `expo-media-library`
-- `lottie-react-native`
-- `@shopify/react-native-skia`
+`--output` 的相对路径以当前工作目录为基准。`--project-root` 可用于除 `env` 外的命令。`env` 检查当前目录。
 
-## 从 1.11.x 升级
+## 平台依赖
 
-在已有 Harmony sidecar 的项目中固定 Toolkit 版本，然后重新检查、同步模板和打包。
+[支持矩阵](./support-matrix.md)列出各组合的具体版本。应用需要 `expo.android.package` 或 `expo.ios.bundleIdentifier`。如果项目配置了 `expo.icon`，模板生成器要求它指向本地 PNG 文件。使用 Expo Router 的项目还需要 `expo-linking`、`expo-constants`、`expo.plugins` 中的 `expo-router` 和至少一个 `expo.scheme`。
+
+- **正式支持的组合**使用 React 19.1.1、React Native 0.82.1、RNOH runtime 和 CLI 0.82.30。`@react-native-community/cli` 与 `metro` 也有版本要求。[最小样例的依赖](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/examples/official-minimal-sample/package.json)可以作为对照。
+- **预览组合**保留应用的 React 和 React Native 版本。鸿蒙的 React 渲染器需要 `@harmony-js/react` 别名，声明值为 `npm:react@19.1.1`。生成的 `metro.harmony.config.js` 处理 `react` 和 JSX 运行时子路径。手写配置需要保留这组规则。仅适用于 React 19.2 的 API 仍需逐项检查。
+- **SVG 和 Reanimated** 的 JS 包和鸿蒙适配包需要成对出现。npm 版本见[配对表](./support-matrix.md#组件配对)。[UI 样例](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/examples/official-ui-stack-sample/package.json)使用 npm 精确版本，旧项目使用的特定 Git 声明仍在检查规则中。
+
+应用的组件版本高于鸿蒙适配包要求时，可以为鸿蒙单独安装 JS 源码。`expo-harmony-toolkit/metro` 提供 `createHarmonyPackageResolver`，它检查适配包声明的别名和 peer 版本，并处理包内部相对导入。下面展示[华师匣子采用的版本配对](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/package.json)中 Reanimated 的单项配置。
+
+```js
+const { createHarmonyPackageResolver } = require('expo-harmony-toolkit/metro')
+const resolveHarmonyPackage = createHarmonyPackageResolver(__dirname, {
+  'react-native-reanimated': {
+    source: '@harmony-js/react-native-reanimated',
+    adapter: '@react-native-oh-tpl/react-native-reanimated',
+  },
+})
+```
+
+这里的 `source` 指向 `npm:react-native-reanimated@3.6.0`。完整的 [Metro 配置](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/metro.harmony.config.js)在 RNOH 解析器之前调用 `resolveHarmonyPackage(context, moduleName, platform)`。返回 `null` 时继续使用后续规则。iOS 和 Android 的原生自动链接需要排除这些鸿蒙别名，鸿蒙的 Babel worklet 插件也要匹配适配包。
+
+## 工程生成和配置
+
+`init` 会写入工程文件。现有项目适合在独立副本中安装依赖后首次运行。**React 19 项目中的旧版 Reanimated 可能被持续改写。** 在 UI 样例使用的 3.6.0 中，模板同步会移除 `createAnimatedComponent` 源文件和编译文件中的旧组件检查。默认 `bundle` 会先同步模板，结束后也可能保留这两处修改。共用同一份依赖的其他平台可能读到这些文件。
+
+```bash
+pnpm exec expo-harmony init
+```
+
+| 位置 | 用途 |
+| --- | --- |
+| `harmony/` | DevEco Studio 可以打开的原生工程，包括模块权限、入口和自动链接文件 |
+| `metro.harmony.config.js` | 鸿蒙专用的包解析规则 |
+| `index.harmony.js` | 使用 Expo Router 时生成的鸿蒙入口 |
+| `.expo-harmony/manifest.json` | 上次生成文件的摘要，用于识别手写修改 |
+| `.expo-harmony/toolkit-config.json`、`.expo-harmony/shims/` | 工程配置、模块支持情况与兼容代码 |
+| `.expo-harmony/doctor-report.json` | `init` 按默认 `verified` 目标重新生成的报告 |
+| `package.json` | `init` 添加缺少的 `harmony:*` 脚本，已有同名但内容不同的脚本会保留并提示 |
+
+### 插件配置与实际应用标识
+
+Expo 配置插件 `expo-harmony-toolkit` 会把标识写入 `extra.expoHarmony`，并在 iOS 或 Android prebuild 期间生成 `.expo-harmony/prebuild-metadata.json`。独立 CLI 负责生成鸿蒙工程。
+
+**2.0.0 的两条路径可能得到不同的标识。** 即使插件收到了自定义 `bundleName` 和 `entryModuleName`，`init` 仍会优先读取 `android.package`，其次是 `ios.bundleIdentifier`，入口模块默认为 `entry`。`doctor` 显示 `eligible` 也不能证明插件的自定义值已生效。
+
+签名前需要核对 `harmony/AppScope/app.json5` 的 `app.bundleName`、`harmony/entry/src/main/module.json5` 的 `module.name` 和 `.expo-harmony/toolkit-config.json`。标识与目标应用不符时，开发者需要先解决鸿蒙侧的配置差异，保留原平台的应用标识和签名设置。
+
+## JavaScript 打包与 HAP 构建
+
+只验证入口、模块解析和资源时，开发者可以单独打包。
+
+```bash
+pnpm exec expo-harmony bundle
+```
+
+Metro 将代码写入 `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`，资源写入相邻的 `assets/`。这条命令用 `--dev false` 生成离线包。Debug 模板在启用调试模式时优先尝试 Metro，再读取内置包。当前 CLI 尚未提供统一的设备连接、开发服务器和 Fast Refresh 流程。
+
+构建 HAP 时，DevEco Studio 和 HarmonyOS SDK 提供配套工具。`build-hap` 会先执行 `bundle`，再运行 `ohpm install --all` 和 Hvigor 的 `assembleHap`，可以直接从初始化后的项目开始。
+
+```bash
+pnpm exec expo-harmony env --strict
+pnpm exec expo-harmony build-hap --mode debug
+```
+
+`env` 将报告写入 `.expo-harmony/env-report.json`。找不到 DevEco Studio 或 SDK、Hvigor、hdc 时，`--strict` 返回 3。Java 和 ohpm 缺失会产生警告，缺少 ohpm 仍会阻止 HAP 构建。工具安装在自定义路径时，可以设置以下变量。
+
+| 位置 | 覆盖变量 |
+| --- | --- |
+| DevEco Studio 和 SDK 根目录 | `EXPO_HARMONY_DEVECO_STUDIO_PATH`、`EXPO_HARMONY_DEVECO_SDK_ROOT` |
+| Java 和 ohpm 可执行文件 | `EXPO_HARMONY_JAVA_PATH`、`EXPO_HARMONY_OHPM_PATH` |
+| Hvigor 入口和 hdc 可执行文件 | `EXPO_HARMONY_HVIGOR_PATH`、`EXPO_HARMONY_HDC_PATH` |
+
+`bundle` 和 `build-hap` 共用 `.expo-harmony/build-report.json`。最近一次的 `command`、`status`、`steps`、`blockingIssues` 和 `artifactPaths` 可以用来定位失败步骤和产物。需要签名、安装或构建 Release 时，相关条件见[签名与安装](./signing-and-release.md)。
+
+## 模板更新和版本升级
+
+已有工程升级前需要保留自定义原生代码、Metro 配置和锁文件。以下是从 1.11.x 升级到正式版 2.0.0 的命令。`sync-template` 只同步受管文件，无需在每次 `init` 后重复执行。
 
 ```bash
 pnpm add -D expo-harmony-toolkit@2.0.0
-pnpm exec expo-harmony doctor --project-root .
-pnpm exec expo-harmony sync-template --project-root .
-pnpm exec expo-harmony bundle --project-root .
+pnpm exec expo-harmony doctor
+pnpm exec expo-harmony sync-template
 ```
 
-同步后检查 `harmony/`、`metro.harmony.config.js` 和 `.expo-harmony/` 的差异。`sidecar.drift.requires-force` 表示同步保留了手动修改的文件。对照模板补齐需要的变更，尤其是 Harmony 的 React 别名和 adapter 解析规则。再用项目的签名配置构建需要的 HAP。
+`sidecar.drift.requires-force` 表示文件和上次生成的内容不同，本次同步跳过了它。手工合并时，开发者可以对照新模板检查 React 别名、应用入口、权限和自定义模块。`init --force` 或 `sync-template --force` 会覆盖发生冲突的受管文件。
 
-## UI stack 依赖安装注意事项
-
-当前公开矩阵里的两项 Harmony adapter 依赖都固定为 Git URL + exact commit：
-
-- `@react-native-oh-tpl/react-native-reanimated`
-- `@react-native-oh-tpl/react-native-svg`
-
-这些 Git 包在某些环境下会在 prepare 阶段尝试拉取上游私有资源。对于仓库开发和官方 sample，推荐：
-
-```bash
-pnpm install --ignore-scripts
-```
-
-这不会影响：
-
-- `doctor`
-- `init`
-- `sync-template`
-- `bundle`
-- `build-hap` 前的 sidecar 生成
-
-因为 toolkit 只需要这些 adapter 的 package metadata、`harmony/*.har` 和已提交文件，不依赖其 prepare 阶段产物。
-
-## sidecar 生成行为
-
-### 保留 iOS／Android 版本的 Harmony JS 配對
-
-Expo 55／56／57 的 preview 專案保留原本的 React／RN，另外安裝 `@harmony-js/react@npm:react@19.1.1`。生成的 Harmony Metro config 會將 `react` 和 JSX runtime 子路徑指向此別名，以匹配 RNOH 0.82.30。既有手寫 config 須保留這個 alias。Harmony 目前驗證的是 React 19.1.1 的 API。
-
-當 Harmony adapter 的 peer 版本落後於 App 的原生平台版本時，以 npm alias 安裝相符的 JS 來源，再在 Harmony resolver 中使用：
-
-```js
-const { createHarmonyPackageResolver } = require('expo-harmony-toolkit/metro');
-const resolveHarmonyPackage = createHarmonyPackageResolver(__dirname, {
-  'react-native-reanimated': {
-    source: '@harmony-js/react-native-reanimated', // npm:react-native-reanimated@3.6.0
-    adapter: '@react-native-oh-tpl/react-native-reanimated',
-  },
-});
-// 在既有 resolveRequest 中、RNOH resolver 前呼叫；null 表示交給後續 resolver。
-const result = resolveHarmonyPackage(context, moduleName, platform);
-if (result) return result;
-```
-
-此 helper 檢查 adapter alias 與 peer 版本，處理部分檔案 overlay、套件內部相對匯入及避免回指遞迴。非 Harmony 平台不攔截。原生 autolinking 必須排除 `@harmony-js/*`，Harmony 的 Babel worklet plugin 也必須與其 native adapter 配對；單改 Metro alias 不足以證明相容。
-
-Harmony bundle 期間會暫時修正舊 Reanimated 的 React 19 class-component 檢查、舊 Reanimated／Gesture Handler 對 Fabric host instance 的存取，以及 Expo Router 56+ 對缺失 Screens feature flags 的存取，完成後還原。Gesture Handler 的可選 view-flattening 診斷只在 runtime 提供時執行，不停用手勢註冊。這不會補出新版 Screens／Skia 的原生能力；未實作 API 仍需個別驗證。
-
-HAR normalize 也會補上 Screens `4.8.1-rc.3` 遺漏的 `RNSScreenContentWrapper` builder 註冊，並移除 descriptor watcher 初始化後的重複入棧。前者會遺失頁面內容，後者會讓返回操作露出已被取代的舊頁。使用 `--no-har-normalize` 時不會套用這些修正。
-
-RNOH coordinator 也會將冷啟動 `launchURI` 傳入 worker registry，讓 worker 上的 `Linking.getInitialURL()` 與 UI context 取得同一個 URL。
-
-Expo Router 的 Harmony bundle 會等待原生初始 URL 回應，不套用 Android 的 150 ms workaround，以免較慢的啟動把有效連結當成空值。原始套件在 bundle 後還原，iOS／Android 分支保持不變。
-
-Harmony 的應用圖示、桌面前景圖層與啟動畫面圖示會使用 `expo.icon` 指定的本機 PNG，並保留 sidecar drift protection。遠端 URL 或其他圖片格式需先轉成本機 PNG；未設定 icon 時保留範例佔位資源。
-
-檔案下載使用原生 HTTP API，不依賴 ArkTS 的 `global fetch`。回應上限為 25 MiB；HTTP 失敗、超限或寫入不完整時不替換目的檔。`md5` 使用原生 CryptoFramework 的 MD5，不再回傳預覽用的非 MD5 雜湊。
-
-WebView、Skia 與 Lottie 的 ArkUI 視圖也透過 `RNOHPackage` 註冊 builder，保留原有 TurboModule factory。只有 C++ descriptor 或 TurboModule 註冊並不足以顯示這些元件。
-
-包含 WebView 的專案會在 Ability 的 UI 執行緒先初始化 ArkWeb，再啟動 RNOH worker，避免冷啟動時引擎載入競爭造成空白頁。沒有 WebView 的專案不增加引擎初始化。既有手動修改的 `EntryAbility.ets` 仍受 drift protection 保護，需自行保留此呼叫順序。
-
-定位與方向 watch 使用原生持續事件，取消訂閱與 RN instance 銷毀時解除監聽。定位的毫秒間隔會轉為 Harmony API 的秒數；未指定的選項不傳入原生 API。方向資料不假稱已校準或已取得真北偏角；感測器與定位服務的精度仍需獨立驗證。
-
-Lottie `6.4.1` adapter 的 `colorFilters` 會以陣列跨越 JS／C++ 邊界，與 ArkTS 的消費型別保持一致，不再被錯誤解析為字串。
-
-Skia `1.3.8-rc.1` adapter 的 view snapshot 直接使用 RNOH 已解包的字串節點 ID，不再讀取舊版 Result 的 `.ok` 欄位。
-
-CameraRoll 的相簿保存保留 `file:///` 的絕對路徑；保存對話框拒絕、取消或寫入失敗會回傳錯誤，且不會阻塞下一次保存。產生的主 Ability 與 AppScope 共用 `app_name` label 資源，讓 PhotoAccessHelper 能正確取得授權框中的 App 名稱。
-
-ImagePicker 的系統選圖器使用所選檔案授權，不先索取整個相簿的讀取權限，也不重複要求所選 URI 的授權，取消後不再開啟第二個選圖器。所選圖庫檔案會複製到 App 快取，回傳可供原生檔案消費者使用的本地 URI，並保留原始檔名與 asset ID；明確呼叫權限 API 的行為保持不變。
-
-`init` / `sync-template` / `bundle` / `build-hap` 会统一生成：
+**构建时有例外。** `bundle` 和 `build-hap` 会强制刷新以下构建输入，即使普通同步保留了修改。自定义原生逻辑应当与这些生成文件分开维护。
 
 - `harmony/oh-package.json5`
 - `harmony/entry/src/main/ets/RNOHPackagesFactory.ets`
-- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h`
-- `harmony/entry/src/main/cpp/autolinking.cmake`
+- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h` 和同目录的 `autolinking.cmake`
+- `harmony/oh_modules/@rnoh/react-native-openharmony/ts.ts`
 
-当前规则：
+原生依赖声明、本地工程和平台配置核对完毕后，下一次 `build-hap` 会重新打包。回退需要同时恢复原有工程、依赖声明和锁文件，并从原锁文件重新安装干净的依赖。Git 默认不会记录 `node_modules` 内的修改。
 
-- toolkit 会调用项目安装的 `react-native-harmony-cli` 中的 `link-harmony` command
-- 只对白名单两项 `@react-native-oh-tpl/*` adapter 传入 include allowlist
-- `reanimated` 与 `svg` 会进入 `autolinking.cmake` 与 `RNOHPackagesFactory.*`
-- `reanimated` 与 `svg` 通过 `harmony/oh-package.json5` 中的 `.har` 依赖接入
+## 本地 HAR 依赖
 
-额外说明：
+默认构建会将本地 HAR（鸿蒙共享包）解压到工程内的本地依赖目录，临时调整工程模块、自动链接和 RNOH 代码生成路径。旧版 Screens 的组件注册等兼容处理也依赖这条路径。
 
-- `react-native-gesture-handler` 与 Wave A / Wave B 第三方 native packages 已进入 formal experimental onboarding，但仍不属于 verified 公开承诺
-- bare workflow 当前只有 intake / debug baseline，不代表 release-ready
-- `doctor --strict` 仍只代表完整验收的 verified 能力
-
-toolkit 不会改动用户业务路由、动画逻辑或页面源码；它只负责受管 sidecar、构建链和 metadata。
-
-生成的 entry module 會將 `expo.scheme` 註冊為 `viewData` deep link；未設定時使用應用識別字，與 Linking shim 保持一致。`http`／`https` 及自身 scheme 也會加入 `querySchemes`，供 RNOH `Linking.canOpenURL` 查詢。App 使用支付或通訊軟體等其他協定時，需在自己的 module sidecar 加入實際使用的 scheme；宣告不代表對應 App 已安裝。
-
-## Debug 与 Release
-
-### Debug
-
-```bash
-expo-harmony env --strict
-expo-harmony build-hap --mode debug
-```
-
-### HAR normalize opt-out
-
-默认情况下，`build-hap` 会把 root / entry `oh-package.json5` 里的 `file:*.har` 本地依赖解压到 `harmony/expo-harmony-local-deps`，再让 `ohpm` 消费解压后的目录。这条路径仍是默认 verified build path。
-
-如果项目已经确认当前 DevEco / ohpm 能直接消费纯 HAR，可以显式跳过这一步：
-
-```bash
-EXPO_HARMONY_SKIP_HAR_NORMALIZE=1 expo-harmony build-hap --mode debug
-expo-harmony build-hap --mode debug --no-har-normalize
-```
-
-开启后：
-
-- `file:../node_modules/.../*.har` specifier 会保持原样
-- 不生成 `expo-harmony-local-deps`
-- 不临时注册 normalized local HAR modules 到 `build-profile.json5`
-- 不执行依赖 normalized local RNOH 目录的 codegen / path 兜底
-- `ohpm install --all` 与 `hvigor assembleHap` 继续执行
-
-该开关是 escape hatch，不代表 opt-out 路径和默认路径具备完全相同的兼容兜底。
-
-### Release
-
-```bash
-expo-harmony env
-expo-harmony build-hap --mode release
-```
-
-release 依赖：
-
-- DevEco Studio / Harmony SDK
-- `hvigor`
-- `ohpm`
-- 有效的 signing 配置
-
-更多发布细节见 [npm 发布说明](./npm-release.md) 与 [签名与 Release 说明](./signing-and-release.md)。
+工具链能直接读取 `file:*.har` 时，`pnpm exec expo-harmony build-hap --mode debug --no-har-normalize` 或环境变量 `EXPO_HARMONY_SKIP_HAR_NORMALIZE=1` 可以跳过这些调整。ohpm 和 Hvigor 仍会运行。该模式需要单独检查依赖解析和运行时行为。

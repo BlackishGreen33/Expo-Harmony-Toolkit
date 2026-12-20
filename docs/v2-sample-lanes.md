@@ -1,41 +1,45 @@
-# v2 Official Sample Lanes
+# 七个官方样例分别验证什么
 
-v2 發布軌由 package semver 決定：v2 prerelease 版本發布到 `next`，穩定版本發布到 `latest`。本文件的 sample lanes 是 packaging 驗證分組，不是 npm 的 `latest`／`next` release channels；精確發布狀態只記錄在對應 acceptance 文件中。
+仓库把七个项目分为五组。前三个样例使用同一套正式支持的框架版本。其余样例展示预览模块、已有原生工程或实验依赖。分组只用于测试，与 npm 的发布标签无关。
 
-v2 portable release gate 直接使用 `scripts/v2-sample-lanes.js`，固定覆蓋 5 lane groups / 7 physical projects。每一輪只建立一個 toolkit tarball，先以該 tarball 建立獨立 consumer production graph 並要求 `critical=0`，再由七個 sample 安裝同一個 tarball；禁止以 workspace link 取代發布包證據。workspace/examples audit 另行記錄既有 baseline，不是 publish hard gate。
-
-| Lane group | Official sample | Target tier | Coverage profile | 目的 |
+| 分组 | 样例目录 | `targetTier` | `coverageProfile` | 验证内容 |
 | --- | --- | --- | --- | --- |
-| managed verified | `official-minimal-sample` | `verified` | `managed-core` | 最小 managed build path |
-| managed verified | `official-app-shell-sample` | `verified` | `managed-core` | router / linking / constants app shell |
-| managed verified | `official-ui-stack-sample` | `verified` | `managed-core` | UI-stack adapters |
-| preview / foundation | `official-native-capabilities-sample` | `preview` | `managed-native-heavy` | Expo native modules 與 foundation shims |
-| bare | `official-bare-sample` | `experimental` | `bare` | bare packaging baseline 與獨立 marker |
-| Wave A | `official-wave-a-sample` | `experimental` | `third-party-native-heavy` | gesture、async storage、safe-area limitation、screens fallback |
-| Wave B | `official-wave-b-sample` | `experimental` | `third-party-native-heavy` | WebView、media library、Lottie、push fallback、Skia fallback |
+| `managed-verified` | [`official-minimal-sample`](./official-minimal-sample.md) | `verified` | `managed-core` | 最小工程和 JS 打包 |
+| `managed-verified` | [`official-app-shell-sample`](./official-app-shell-sample.md) | `verified` | `managed-core` | Expo Router、Linking、Constants |
+| `managed-verified` | [`official-ui-stack-sample`](./official-ui-stack-sample.md) | `verified` | `managed-core` | SVG、Reanimated 和路由 |
+| `preview-foundation` | [`official-native-capabilities-sample`](./official-native-capabilities-sample.md) | `preview` | `managed-native-heavy` | 九种 Expo 原生模块的部分 API |
+| `bare` | [`official-bare-sample`](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-bare-sample) | `experimental` | `bare` | 现有 iOS、Android 目录旁生成鸿蒙工程 |
+| `wave-a` | [`official-wave-a-sample`](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-wave-a-sample) | `experimental` | `third-party-native-heavy` | 手势、存储、安全区域和 Screens 替代路径 |
+| `wave-b` | [`official-wave-b-sample`](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/tree/main/examples/official-wave-b-sample) | `experimental` | `third-party-native-heavy` | WebView、相册、Lottie 及通知、JPush、Skia 的受限路径 |
 
-## Portable hard gate
+## 本地运行实验样例
 
-每個 project 都在獨立暫存 workspace 依序執行：
+正式组合与预览组合的样例指南包含各自的命令。以下命令从 Toolkit 仓库根目录构建 Wave A。替换 `cd` 后的目录即可运行 bare 或 Wave B。这三个项目的 `harmony:doctor` 脚本已指定 `experimental`。
 
-1. materialize official sample，不修改來源；
-2. 安裝同一個 packed tarball；
-3. `doctor --json`，程式化驗證 manifest 指定的 target tier、coverage profile 與 eligibility；
-4. `init --force`；
-5. 連續兩次 `sync-template --force`，第二次必須 `written=0` 且 `skipped=0`；
-6. `bundle`，並驗證 sample 的唯一 marker；
-7. 有 DevEco 環境時建立 debug HAP。
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+cd examples/official-wave-a-sample
+pnpm run harmony:doctor
+pnpm run harmony:init
+pnpm run harmony:bundle
+```
 
-`EXPO_HARMONY_RELEASE_SKIP_HAP=1` 只跳過第 7 步。Hosted CI 仍必須完成全部七個 project 的 portable gate；release HAP 與 simulator 非實機 closeout 由 acceptance 記錄，sample 行為變更後必須重驗，真機語義則維持獨立 gate。
+这三个样例没有单独的 `harmony:build:debug` 脚本。DevEco 环境就绪时，可以在样例目录运行 `node ../../bin/expo-harmony.js build-hap --mode debug`。
 
-## Exception boundary
+## 观察范围
 
-- push routes 只執行停用 push 或 manual sidecar fallback；
-- screens route 僅以 `enableScreens(false)` 執行 fallback；
-- Skia route 使用 non-Skia renderer 或停用 surface；
-- safe-area 與 foundation shims 是 covered with limitations，不提升既有 support tier 或 public capability evidence。
+- **Bare** 样例保留已有平台目录。鸿蒙打包成功后，iOS 和 Android 的构建与运行仍需各自验证。
+- **Wave A** 的 Gesture Handler 使用应用版本 3.0.2，鸿蒙适配包 2.14.17-rc.2 的内部导入使用 `react-native-gesture-handler-legacy` 指向的 2.14.1。实际手势回调、存储重启后的读取、安全区域变化可以分别检查。Screens 页面调用 `enableScreens(false)`，不覆盖原生导航栈。
+- **Wave B** 的 WebView、相册和 Lottie 页面分别用于检查内容渲染、系统保存和动画播放。通知与 JPush 页面保留禁用推送或应用自行接入的路径。Skia 页面使用替代渲染或关闭画布。没有真实服务和设备结果时，推送送达和 Skia 绘制仍待验收。
 
+## 发布时如何复验
 
-Wave A 的应用依赖使用 `react-native-gesture-handler@3.0.2`。当前 Harmony adapter `2.14.17-rc.2` 仍依赖 2.14.1 的内部 JavaScript 文件，因此 sample 显式安装 npm alias `react-native-gesture-handler-legacy`，生成的 Metro 配置仅把该 adapter 在 Harmony 上发起的内部导入指向 alias；该例外不改变其他来源的既有解析流程；非 Harmony 仍使用应用的 canonical 3.0.2。此边界仍为 experimental，不宣称 Harmony adapter 支持 Gesture Handler 3 的新 hooks；adapter 完成 3.x 支持后应移除 alias 与这条路由。
+[样例清单](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/scripts/v2-sample-lanes.js)给出了每个项目的目标级别、预期结果和唯一标记。[发布检查](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/scripts/release-gate.js)先在独立目录安装同一个 npm 压缩包，再逐个执行以下步骤。
 
-3.0.x 是 Gesture Handler 官方相容表明确支持 RN 0.82 的 3.x 版本线；3.1–3.4 不支持该 RN 基线，因此本 sample 选择最新 3.0.x 正式 patch 3.0.2，而不采用 Dependabot 的 3.4.0 候选。
+1. 运行 `doctor --json`，核对 `targetTier`、`coverageProfile` 和 `eligibility`。上述七个样例在各自目标下都应为 `eligible`。
+2. 在可丢弃的副本执行 `init --force` 和两次 `sync-template --force`。第二次同步应满足 `written=0` 和 `skipped=0`。
+3. 运行 `bundle`，检查生成文件内的 `EXPO_HARMONY_V2_SAMPLE` 标记是否属于当前样例。
+4. 启用本地 HAP 检查时，继续构建 Debug HAP。托管 CI 跳过这一步时只覆盖前三步。
+
+[发布指南](./npm-release.md)解释包检查和应用验收的分工。[历史模拟器验收](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-non-device-closeout.md)记录了当时的签名变体、页面行为和失败边界。

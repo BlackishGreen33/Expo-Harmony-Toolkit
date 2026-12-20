@@ -1,303 +1,150 @@
-# Toolkit v2 支持矩阵
+# HarmonyOS 支持矩阵
 
-Toolkit v2 按项目和能力的验收证据报告支持层级。
+一个项目能否在鸿蒙上使用，取决于框架版本、依赖和实际调用的 API。`doctor` 检查前两项，样例和设备验收说明第三项已验证到什么程度。
 
-- `supportTier` 表示公开承诺层级
-- `runtimeMode` 表示当前运行时接入形态：`shim`、`adapter`、`verified`
-- `evidence` 表示距离 verified 还缺哪些证据格
-- `evidenceSource` 表示每个证据格来自自动化、人工记录，还是当前无证据
-- `coverageProfile` 表示当前项目属于哪条主线输入形态
-- `nextActions` 表示 toolkit 为当前项目生成的有序下一步
+| 级别 | 可以据此判断什么 | 检查方式 |
+| --- | --- | --- |
+| `verified` | 指定组合和已验收功能属于正式支持范围 | `doctor --strict` |
+| `preview` | 有适配实现和构建记录，部分设备行为或签名版本仍待验证 | `doctor --target-tier preview` 包含正式支持项 |
+| `experimental` | 支持范围限于具体样例，可能依赖替代实现或关闭部分功能 | `doctor --target-tier experimental` 包含前两级 |
 
-Expo SDK 55–57 的 Managed/CNG 项目可以用 `doctor` 检查构建路径。Bare 项目及 catalog 外依赖可获得准入分类、阻塞原因和下一步。五组／七个官方样例按各自层级验证同一发布包。真机与 release runtime 证据按能力记录。 [2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
+级别描述项目组合或具体模块。`eligible` 只表示项目满足此次检查的条件。bare 项目已有实验样例，尚无正式支持的 bare 组合。[CLI 指南](./cli-build.md)说明退出码和 CI 用法。
 
-`doctor --strict` 继续只代表 `verified`。
-
-## Verified 公开矩阵
-
-唯一 `verified` 矩阵仍是 `expo55-rnoh082-ui-stack`。
+## 框架版本
 
 <!-- GENERATED:support-matrix-verified-matrix:start -->
-| 项目 | 要求 |
-| --- | --- |
-| Expo SDK | `55` |
-| React | `19.1.1` |
-| React Native | `0.82.1` |
-| `@react-native-oh/react-native-harmony` | `0.82.30` |
-| `@react-native-oh/react-native-harmony-cli` | `0.82.30` |
-| `@react-native-community/cli` | `20.x` |
-| `metro` | `0.83.x` |
-| App Shell 依赖 | `expo-router` `55.x`、`expo-linking` `55.x`、`expo-constants` `55.x`、`@expo/metro-runtime` `55.x`、`react-dom` `19.1.1` |
-| UI stack 依赖 | `react-native-reanimated` `3.6.0`、`react-native-svg` `15.0.0` |
-| 原生标识 | 至少设置 `android.package` 或 `ios.bundleIdentifier` |
+| 报告中的矩阵 | Expo SDK | React | React Native | RNOH / CLI | 支持级别 |
+| --- | --- | --- | --- | --- | --- |
+| `expo55-rnoh082-ui-stack` | `55` | `19.1.1` | `0.82.1` | `0.82.30` | `verified` |
+| `expo55-rn083-rnoh082-preview` | `55` | `>=19.2.0 <20.0.0` | `>=0.83.0 <0.84.0` | `0.82.30` | `preview` |
+| `expo56-rn085-rnoh082-preview` | `56` | `>=19.2.0 <20.0.0` | `>=0.85.0 <0.86.0` | `0.82.30` | `preview` |
+| `expo57-rn086-rnoh082-preview` | `57` | `>=19.2.0 <20.0.0` | `>=0.86.0 <0.87.0` | `0.82.30` | `preview` |
 
-### Preview 项目形态矩阵
-
-以下矩阵只验证 Expo／React Native 项目形态可进入 RNOH 0.82 sidecar 的 bundle／build 路径，不代表 runtime parity、真机或 release 验收。
-
-Preview 專案需安裝 `@harmony-js/react: npm:react@19.1.1`，並在 Harmony Metro config 中對 `react` 及子路徑設定 alias。這與 RNOH 0.82.30 renderer 配對；表內 React／RN 是 iOS、Android 與 web 的原始版本，不會被降級。不能使用 React 19.2 專屬 API 作為 Harmony 的已驗證能力。
-
-| Matrix | Expo SDK | React | React Native | RNOH / CLI |
-| --- | --- | --- | --- | --- |
-| `expo55-rn083-rnoh082-preview` | `55` | `>=19.2.0 <20.0.0` | `>=0.83.0 <0.84.0` | `0.82.30` |
-| `expo56-rn085-rnoh082-preview` | `56` | `>=19.2.0 <20.0.0` | `>=0.85.0 <0.86.0` | `0.82.30` |
-| `expo57-rn086-rnoh082-preview` | `57` | `>=19.2.0 <20.0.0` | `>=0.86.0 <0.87.0` | `0.82.30` |
+表中的 React 和 React Native 版本属于应用。预览组合还需要安装别名 `@harmony-js/react`（`npm:react@19.1.1`）。鸿蒙 Metro 配置把 React 和 JSX 运行时指向该别名，以匹配 RNOH 0.82.30 的渲染器。
 <!-- GENERATED:support-matrix-verified-matrix:end -->
 
-复验命令：`EXPO_HARMONY_COMPAT_BUILD_HAP=1 pnpm compat:check:native`；可加 `--sdk=55`（或 56 / 57）单独重跑。每条 lane 按该 SDK 的 `bundledNativeModules.json` 安装 Expo 模块，Harmony 单独配对 Screens / Gesture Handler / Reanimated 的 JS 与 adapter，不修改其他平台依赖。
+只有第一行通过完整验收。预览组合验证了使用独立鸿蒙工程进行打包和构建的路径。应用如果依赖更高版本独有的 React API，仍需要在鸿蒙上逐项核对。
 
-Router 56 / 57 会导入新版 Screens 的 experimental stack；旧 Harmony Screens 没有该接口时，仅 Harmony 使用 Router 自带的 standard-Stack fallback，不代表 experimental native API 已实现。
+### 正式组合的依赖
 
-## Support Tiers
-
-| 层级 | 含义 | `doctor --strict` | `doctor --target-tier <tier>` |
-| --- | --- | --- | --- |
-| `verified` | 已进入正式公开承诺，要求完整样例、构建、设备与 release 验收 | 允许 | 允许 |
-| `preview` | 已有 managed adapter / bundle / debug build 路径，但仍未完成 verified 证据闭环 | 阻断 | `preview` / `experimental` 允许 |
-| `experimental` | 允许继续探索，但预期会有 bridge 漂移或设备侧缺口 | 阻断 | 仅 `experimental` 允许 |
-| `unsupported` | 不在 catalog 内，toolkit 无法给出可靠承诺 | 阻断 | 阻断 |
-
-## Verified Allowlist
+`doctor` 检查 `package.json` 中的声明。表中“按需”指项目可以不使用该包，使用时仍须满足对应约束。模块之间的配对要求见下节。
 
 <!-- GENERATED:support-matrix-verified-allowlist:start -->
-- `expo`
-- `@expo/metro-runtime`
-- `expo-constants`
-- `expo-linking`
-- `expo-router`
-- `react`
-- `@harmony-js/react`
-- `react-dom`
-- `react-native`
-- `expo-status-bar`
-- `@babel/runtime`
-- `@react-native-community/cli`
-- `metro`
-- `@react-native-oh/react-native-harmony`
-- `@react-native-oh/react-native-harmony-cli`
-- `expo-harmony-toolkit`
-- `react-native-reanimated`
-- `@react-native-oh-tpl/react-native-reanimated`
-- `react-native-svg`
-- `@react-native-oh-tpl/react-native-svg`
+| 依赖 | 版本或声明 | 要求 |
+| --- | --- | --- |
+| `expo` | `>=55.0.0 <56.0.0` | 必需 |
+| `@expo/metro-runtime` | `>=55.0.0 <56.0.0` | 按需 |
+| `expo-constants` | `>=55.0.0 <56.0.0` | 按需 |
+| `expo-linking` | `>=55.0.0 <56.0.0` | 按需 |
+| `expo-router` | `>=55.0.0 <56.0.0` | 按需 |
+| `react` | `19.1.1` | 必需 |
+| `@harmony-js/react` | `npm:react@19.1.1` | 按需 |
+| `react-dom` | `19.1.1` | 按需 |
+| `react-native` | `0.82.1` | 必需 |
+| `expo-status-bar` | `>=3.0.0 <4.0.0` | 按需 |
+| `@babel/runtime` | `>=7.0.0 <9.0.0` | 按需 |
+| `@react-native-community/cli` | `>=20.0.0 <21.0.0` | 必需 |
+| `metro` | `>=0.83.0 <0.84.0` | 必需 |
+| `@react-native-oh/react-native-harmony` | `0.82.30` | 必需 |
+| `@react-native-oh/react-native-harmony-cli` | `0.82.30` | 必需 |
+| `expo-harmony-toolkit` | 随项目安装 | 按需 |
+| `react-native-reanimated` | `3.6.0` | 按需 |
+| `@react-native-oh-tpl/react-native-reanimated` | 见下方适配包配对表 | 按需 |
+| `react-native-svg` | `15.0.0` | 按需 |
+| `@react-native-oh-tpl/react-native-svg` | 见下方适配包配对表 | 按需 |
 <!-- GENERATED:support-matrix-verified-allowlist:end -->
 
-## Capability Telemetry
+应用还需要 `android.package` 或 `ios.bundleIdentifier`。使用 Expo Router 时，`expo-linking`、`expo-constants`、`expo-router` 配置插件和 URL scheme 都要齐全。
 
-<!-- GENERATED:support-matrix-capability-telemetry:start -->
-所有 capability 从现在开始都同时公开：
+## 组件配对
 
-- `supportTier`
-- `runtimeMode`
-- `evidence.bundle`
-- `evidence.debugBuild`
-- `evidence.device`
-- `evidence.release`
-- `evidenceSource.bundle`
-- `evidenceSource.debugBuild`
-- `evidenceSource.device`
-- `evidenceSource.release`
-
-判读规则：
-
-- `runtimeMode=shim`：说明当前还在桥接或占位阶段，即使 bundle / debug build 已完成，也不应宣称 verified
-- `runtimeMode=adapter`：说明已经进入真实适配路径，但仍缺少某些验收证据
-- `runtimeMode=verified`：说明能力已进入正式承诺，且证据闭环完成
-- `release=no[none]`：说明 release HAP/runtime evidence 尚未关闭，不能写成 release-ready
-<!-- GENERATED:support-matrix-capability-telemetry:end -->
-
-为了避免把“只差真机”与“当前子 API 还没实现到位”混在一起，`v1.8.x` 文档额外使用以下标记：
-
-- `🟡 可用待晋升`：当前子集已经有可信实现，样例和模拟器路径可用；下一步主要缺真机 / release 证据
-- `⛔ 完全不支持`：能力仍在 catalog 外，或根本不在当前公开承诺范围
-
-## Preview 能力
-
-<!-- GENERATED:support-matrix-preview-capabilities:start -->
-| Expo 能力 | 当前层级 | runtimeMode | evidence | Harmony 依赖方向 | 受管权限 | 官方 sample route |
-| --- | --- | --- | --- | --- | --- | --- |
-| `expo-file-system` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=yes[manual-doc], release=no[none]` | react-native-fs | 无新增必需权限 | `/file-system` |
-| `expo-image-picker` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=yes[manual-doc], release=no[none]` | react-native-image-picker, react-native-permissions | ohos.permission.CAMERA、ohos.permission.MICROPHONE | `/image-picker` |
-| `expo-location` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=yes[manual-doc], release=no[none]` | @react-native-community/geolocation, react-native-permissions | ohos.permission.LOCATION、ohos.permission.APPROXIMATELY_LOCATION、ohos.permission.LOCATION_IN_BACKGROUND、ohos.permission.ACCELEROMETER | `/location` |
-| `expo-camera` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | react-native-camera-kit, react-native-permissions | ohos.permission.CAMERA、ohos.permission.MICROPHONE | `/camera` |
-| `expo-secure-store` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | toolkit-managed bridge | 无新增必需权限 | `/secure-store` |
-| `expo-asset` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | toolkit-managed bridge | 无新增必需权限 | `/asset` |
-| `expo-device` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | toolkit-managed bridge | 无新增必需权限 | `/device` |
-| `expo-clipboard` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | toolkit-managed bridge | ohos.permission.READ_PASTEBOARD | `/clipboard` |
-| `expo-haptics` | `preview` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | toolkit-managed bridge | ohos.permission.VIBRATE | `/haptics` |
-<!-- GENERATED:support-matrix-preview-capabilities:end -->
-
-说明：
-
-- 当前四项 preview capability 都已经完成 preview baseline 的 bundle / debug build / route walkthrough
-- `adapter` 表示选择了原生接入路径，不代表每个接口已完成；`device=yes[manual-doc]` 不是当前模拟器自动验证。
-- `expo-camera` 已接入 Camera Kit／AVRecorder；2026-09-19 的 Expo 55／56／57 sample 已取得模擬器 JPEG 拍照產物。SDK 57 另有一次未穩定重現的恢復後拍照逾時，錄影與完整 API 驗收仍待補；詳見 [camera sample 證據](official-native-capabilities-sample.md#camera)，保持 `device=no[none]`。
-- app foundation modules 现通过原生 Asset Store、文件缓存、设备信息、剪贴板与振动能力接入，`runtimeMode=adapter`；`device/release=none` 不变
-- `v1.8.2` 的 ccnubox release HAP 模拟器安装/启动记录与 `v1.11.2` 的 ccnubox_rn signed simulator app-shell gate 都只证明 app-shell 非实机链路，不改变上述 per-capability `release=no[none]`
-- `v1.8.x` 开始，combined sample smoke 只负责总回归；每项 capability 还必须单独维护 device / release acceptance 记录，见 [acceptance/v1.8.x-capability-board.md](../acceptance/v1.8.x-capability-board.md)
-- 历史 closeout 不代替当前源码复验；当前仍有下面列出的实现缺口，以及单 capability 真机 / release 验收。
-- `expo-file-system`
-  - `🟡` 当前主路径是 UTF-8/base64 sandbox I/O、append/partial read、`getInfoAsync({ md5: true })` 与 `downloadAsync`
-- `expo-image-picker`
-  - `🟡` 当前主路径是单选、多选、mixed library selection、system photo/video capture、pending result 恢复，以及 image/video metadata 展示
-- `expo-location`
-  - `🟡` 当前主路径是 foreground/background permission、current / watch、heading snapshot/watch、geocode / reverse-geocode
-- `expo-camera`
-  - Camera Kit／AVRecorder 已接入 embedded preview、pause/resume、photo 與 recording stop/toggle；已有模擬器預覽／拍照證據，錄影、完整生命週期與真機／release 驗收未完成，並非完整 Expo Camera API parity。
-
-## Experimental 能力
-
-<!-- GENERATED:support-matrix-experimental-capabilities:start -->
-| Expo 能力 / 依赖 | 当前层级 | runtimeMode | evidence | 说明 |
-| --- | --- | --- | --- | --- |
-| `expo-notifications` | `experimental` | `shim` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.3 Wave B keeps Expo Notifications on a safe experimental shim for ccnubox push flows while JPush delivery and signed-runtime behavior remain separate evidence gates. 依赖方向：toolkit-managed bridge。 |
-| `react-native-gesture-handler` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.0 formal acceptance slice tracks Gesture Handler through its Harmony adapter, but it remains experimental until device and release runtime evidence are closed. 依赖方向：@react-native-oh-tpl/react-native-gesture-handler。 |
-| `@react-native-async-storage/async-storage` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.2 Wave A tracks Async Storage through its Harmony adapter, but persistence behavior remains experimental until device and release evidence are closed. 依赖方向：@react-native-oh-tpl/async-storage。 |
-| `react-native-screens` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.2 Wave A tracks Screens through its Harmony adapter metadata, while managed autolinking and navigation-stack runtime behavior remain promotion gaps. 依赖方向：@react-native-oh-tpl/react-native-screens。 |
-| `react-native-safe-area-context` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | The toolkit bridge consumes RNOH SafeAreaTurboModule measurements and inset-change events, measures provider frames and applies edge padding or margins. Device and release layout acceptance remain pending. 依赖方向：toolkit-managed bridge。 |
-| `react-native-webview` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.3 Wave B tracks ccnubox WebView surfaces through the Harmony adapter, but navigation, injected scripts, and release runtime stability remain promotion evidence. 依赖方向：@react-native-oh-tpl/react-native-webview。 |
-| `jpush-react-native` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.3 Wave B keeps ccnubox JPush runtime dependencies in formal telemetry; registrationId, arrival, click, and cold-start payloads still require signed runtime evidence. 依赖方向：jcore-react-native。 |
-| `expo-media-library` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | The camera-roll Harmony adapter saves through the system confirmation dialog. The generated app does not request unrestricted gallery access. Runtime save and metadata evidence are pending. 依赖方向：@react-native-oh-tpl/camera-roll。 |
-| `lottie-react-native` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.3 Wave B tracks ccnubox Lottie animation surfaces through the Harmony adapter, but animation playback remains simulator and device smoke evidence. 依赖方向：@react-native-oh-tpl/lottie-react-native。 |
-| `@shopify/react-native-skia` | `experimental` | `adapter` | `bundle=yes[automated], debugBuild=yes[automated], device=no[none], release=no[none]` | v1.9.3 Wave B tracks ccnubox Skia timetable rendering through the Harmony adapter direction while canvas rendering remains runtime evidence. 依赖方向：@react-native-oh-tpl/react-native-skia。 |
-<!-- GENERATED:support-matrix-experimental-capabilities:end -->
-
-## UI Stack 配对规则
+在正式组合里，下列 JS 包和鸿蒙适配包需要成对声明。应用包按版本规则检查，适配包按完整的依赖声明检查。新项目可以采用表中的 npm 版本。
 
 <!-- GENERATED:support-matrix-ui-stack:start -->
-canonical 包与 Harmony adapter 包固定为双向强制：
-
-- `react-native-reanimated` ↔ `@react-native-oh-tpl/react-native-reanimated`
-- `react-native-svg` ↔ `@react-native-oh-tpl/react-native-svg`
-
-规则固定为：
-
-- 出现 canonical 包，必须同时出现对应 `@react-native-oh-tpl/*`
-- 出现 `@react-native-oh-tpl/*`，也必须同时出现对应 canonical 包
-- canonical 包按 semver 校验
-- `@react-native-oh-tpl/*` 按 exact dependency specifier 校验
-
-当前固定 exact specifier：
-
-- `@react-native-oh-tpl/react-native-reanimated`: `3.6.4-rc.5`
-- `@react-native-oh-tpl/react-native-svg`: `15.0.1-8`
+| 应用依赖 | 应用版本 | 鸿蒙适配包 | npm 精确版本 |
+| --- | --- | --- | --- |
+| `react-native-reanimated` | `3.6.0` | `@react-native-oh-tpl/react-native-reanimated` | `3.6.4-rc.5` |
+| `react-native-svg` | `15.0.0` | `@react-native-oh-tpl/react-native-svg` | `15.0.1-8` |
 <!-- GENERATED:support-matrix-ui-stack:end -->
 
-## `doctor`
+既有项目还可以使用[版本规则](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/src/data/validatedMatrices.ts)指定的 Git 提交和子目录。对照 UI 样例时需要留意 npm 声明中的 `^` 或 `~` 会改变精确匹配结果。应用使用新版组件时，[平台依赖指南](./cli-build.md#平台依赖)说明了鸿蒙专用的 JS 别名和 Metro 配置。
 
-对任意项目执行：
+## 原生模块如何判读
 
-```bash
-expo-harmony doctor --project-root /path/to/app
-expo-harmony doctor --project-root /path/to/app --strict
-expo-harmony doctor --project-root /path/to/app --target-tier preview
-```
+<!-- GENERATED:support-matrix-capability-telemetry:start -->
+`doctor` 把每个模块的支持级别写入 `capabilities[].supportTier`。`runtimeMode` 标明实现方式，`adapter` 表示已有适配层，`shim` 表示只提供部分接口或替代行为。
 
-固定行为：
+下表的“验证记录”来自 `evidence` 和 `evidenceSource`。`automated` 表示自动化检查，`manual-doc` 表示人工记录，空缺项用“待验证”标出。报告引用仓库已有的记录，不会在本机重新运行这些检查。
+<!-- GENERATED:support-matrix-capability-telemetry:end -->
 
-- `--strict`：等价于 `--target-tier verified`，不在 verified 矩阵则 exit code `2`
-- `--target-tier preview`：允许 verified + preview
-- `--target-tier experimental`：允许 verified + preview + experimental
+`bundle` 表示 JS 打包，`debugBuild` 表示 Debug HAP 构建，`device` 表示真机行为，`release` 表示该模块在签名 Release 产物中的验收。权限列列出模板声明，系统授权结果仍取决于设备和签名。原生依赖列描述适配实现的依赖方向，应用的实际安装清单以对应样例和项目报告为准。
 
-`doctor-report.json` 继续保留现有稳定字段，并新增 capability 级别可读元数据：
+### 预览模块
 
-- `capabilities[].runtimeMode`
-- `capabilities[].evidence.bundle`
-- `capabilities[].evidence.debugBuild`
-- `capabilities[].evidence.device`
-- `capabilities[].evidence.release`
-- `capabilities[].evidenceSource.bundle`
-- `capabilities[].evidenceSource.debugBuild`
-- `capabilities[].evidenceSource.device`
-- `capabilities[].evidenceSource.release`
-- `coverageProfile`
-- `dependencies[].gapCategory`
-- `nextActions[]`
+<!-- GENERATED:support-matrix-preview-capabilities:start -->
+本表所有模块都有 `bundle`、`debugBuild` 的自动化记录。
 
-判读方式：
+| 模块 | 实现 | 样例路径 | 原生依赖参考 | 声明的权限 | 验证记录 |
+| --- | --- | --- | --- | --- | --- |
+| `expo-file-system` | `adapter` | `/file-system` | `react-native-fs` | — | `device` manual-doc<br>`release` 待验证 |
+| `expo-image-picker` | `adapter` | `/image-picker` | `react-native-image-picker`<br>`react-native-permissions` | `ohos.permission.CAMERA`<br>`ohos.permission.MICROPHONE` | `device` manual-doc<br>`release` 待验证 |
+| `expo-location` | `adapter` | `/location` | `@react-native-community/geolocation`<br>`react-native-permissions` | `ohos.permission.LOCATION`<br>`ohos.permission.APPROXIMATELY_LOCATION`<br>`ohos.permission.LOCATION_IN_BACKGROUND`<br>`ohos.permission.ACCELEROMETER` | `device` manual-doc<br>`release` 待验证 |
+| `expo-camera` | `adapter` | `/camera` | `react-native-camera-kit`<br>`react-native-permissions` | `ohos.permission.CAMERA`<br>`ohos.permission.MICROPHONE` | `device` 待验证<br>`release` 待验证 |
+| `expo-secure-store` | `adapter` | `/secure-store` | 内置桥接 | — | `device` 待验证<br>`release` 待验证 |
+| `expo-asset` | `adapter` | `/asset` | 内置桥接 | — | `device` 待验证<br>`release` 待验证 |
+| `expo-device` | `adapter` | `/device` | 内置桥接 | — | `device` 待验证<br>`release` 待验证 |
+| `expo-clipboard` | `adapter` | `/clipboard` | 内置桥接 | `ohos.permission.READ_PASTEBOARD` | `device` 待验证<br>`release` 待验证 |
+| `expo-haptics` | `adapter` | `/haptics` | 内置桥接 | `ohos.permission.VIBRATE` | `device` 待验证<br>`release` 待验证 |
+<!-- GENERATED:support-matrix-preview-capabilities:end -->
 
-- 任一 `evidence.* = false`，表示晋升到 verified 前仍缺证据
-- `evidenceSource.device = manual-doc`，表示该证据来自人工验收记录，不应被表述成自动化设备验证
-- `runtimeMode !== verified`，表示即使已有部分证据，也仍不属于正式承诺
-- `coverageProfile=bare`，表示当前项目已落入 bare workflow 主线规划，但不等于当前 matrix 已正式支持 bare
-- `gapCategory=third-party-native-gap`，表示问题不应再被模糊描述成普通 matrix drift，而是主线 blocker
-- `nextActions[]` 的顺序即 toolkit 当前建议的处理顺序：版本矩阵问题 -> 项目形态问题 -> native blocker -> unknown JS/native 依赖 -> build gate
+文件、选图、定位的 `manual-doc` 引用[人工验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v1.8.x-capability-board.md)。[原生功能样例](./official-native-capabilities-sample.md)按页面说明可用的 API、已知限制和待验项目。单个 App 的真机结果只适用于该 App 用到的路径。
 
-当前公开阻断 issue code 继续包括：
+### 实验模块
 
-- `matrix.expo_sdk.unsupported`
-- `dependency.required_missing`
-- `dependency.version_mismatch`
-- `dependency.specifier_mismatch`
-- `dependency.not_allowed`
-- `dependency.router_peer_missing`
-- `config.router_plugin.missing`
-- `config.scheme.missing`
-- `config.bundle_script.mismatch`
-- `config.native_identifier.missing`
-- `metadata.template_version.mismatch`
-- `metadata.matrix_id.mismatch`
+<!-- GENERATED:support-matrix-experimental-capabilities:start -->
+本表所有模块都有 `bundle`、`debugBuild` 的自动化记录。
 
-## Managed Sidecar 行为
+| 模块 | 实现 | 样例路径 | 原生依赖参考 | 声明的权限 | 验证记录 |
+| --- | --- | --- | --- | --- | --- |
+| `expo-notifications` | `shim` | `/third-party-wave-b/notifications` | 内置桥接 | — | `device` 待验证<br>`release` 待验证 |
+| `react-native-gesture-handler` | `adapter` | `/gesture-handler` | `@react-native-oh-tpl/react-native-gesture-handler` | — | `device` 待验证<br>`release` 待验证 |
+| `@react-native-async-storage/async-storage` | `adapter` | `/third-party-wave-a/async-storage` | `@react-native-oh-tpl/async-storage` | — | `device` 待验证<br>`release` 待验证 |
+| `react-native-screens` | `adapter` | `/third-party-wave-a/screens` | `@react-native-oh-tpl/react-native-screens` | — | `device` 待验证<br>`release` 待验证 |
+| `react-native-safe-area-context` | `adapter` | `/third-party-wave-a/safe-area` | 内置桥接 | — | `device` 待验证<br>`release` 待验证 |
+| `react-native-webview` | `adapter` | `/third-party-wave-b/webview` | `@react-native-oh-tpl/react-native-webview` | — | `device` 待验证<br>`release` 待验证 |
+| `jpush-react-native` | `adapter` | `/third-party-wave-b/jpush` | `jcore-react-native` | — | `device` 待验证<br>`release` 待验证 |
+| `expo-media-library` | `adapter` | `/third-party-wave-b/media-library` | `@react-native-oh-tpl/camera-roll` | — | `device` 待验证<br>`release` 待验证 |
+| `lottie-react-native` | `adapter` | `/third-party-wave-b/lottie` | `@react-native-oh-tpl/lottie-react-native` | — | `device` 待验证<br>`release` 待验证 |
+| `@shopify/react-native-skia` | `adapter` | `/third-party-wave-b/skia` | `@react-native-oh-tpl/react-native-skia` | — | `device` 待验证<br>`release` 待验证 |
+<!-- GENERATED:support-matrix-experimental-capabilities:end -->
 
-toolkit 受管的核心产物仍包括：
+[第三方模块样例](./v2-sample-lanes.md)记录了以下限制。
 
-- `harmony/oh-package.json5`
-- `harmony/entry/src/main/ets/RNOHPackagesFactory.ets`
-- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h`
-- `harmony/entry/src/main/cpp/autolinking.cmake`
-- `harmony/entry/src/main/module.json5`
-- `.expo-harmony/shims/*`
-- `.expo-harmony/toolkit-config.json`
+- 手势回调、异步存储和安全区域要分别验证。安全区域桥接读取 RNOH 的边距和变化事件，屏幕旋转和不同设备形态仍需真机核对。
+- Screens 样例关闭原生 Screens。Skia 样例允许使用其他渲染路径。对应页面可打开，不能据此推断原生导航栈或 Skia 画布可用。
+- 通知与 JPush 样例覆盖关闭推送或由应用自行接入的路径。真实注册、消息送达和通知点击需要单独验证。
+- WebView 需要验证冷启动、导航与脚本注入。相册保存需要检查拒绝、取消、写入失败和重试。Lottie 需要核对动画与颜色变化。打包测试只能证明这些依赖能进入产物。
 
-当前约束：
+## 检查未通过时
 
-- `entry/src/main/module.json5` 的 `requestPermissions` 由 toolkit 根据已启用能力自动补齐
-- preview / experimental 能力的 Metro import path 通过 `.expo-harmony/shims/<package>` 接管
-- `toolkit-config.json` 会记录 capability 的 `runtimeMode`、`evidence` 与 `evidenceSource`
-- `toolkit-config.json` 也会记录当前项目的 `coverageProfile` 与有序 `nextActions`
-- verified UI stack 依赖继续走现有 autolinking + `.har` 管理逻辑
+`coverageProfile` 描述项目形态，`dependencies[].buildabilityRisk` 和 `dependencies[].gapCategory` 分别描述单个依赖的构建风险和能力缺口。`nextActions` 提供处理顺序。常见的 `blockingIssues[].code` 如下。
 
-## Release Tracks
+| 代码 | 排查位置 |
+| --- | --- |
+| `matrix.expo_sdk.unsupported`、`dependency.version_mismatch` | SDK 与 React、RN、Metro、RNOH 的组合 |
+| `dependency.required_missing`、`dependency.specifier_mismatch` | 缺少的依赖、配对包或不匹配的精确声明 |
+| `dependency.not_allowed` | 依赖超出本次目标级别。报告中的模块详情有助于判断是否需要平台实现 |
+| `dependency.router_peer_missing`、`config.router_plugin.missing`、`config.scheme.missing` | Expo Router 所需的包、插件和 URL scheme |
+| `config.bundle_script.mismatch` | `package.json` 中的 `harmony:bundle` 或旧版 `bundle:harmony` 是否使用了正确入口 |
+| `config.native_identifier.missing` | Expo 配置中的原生应用标识 |
+| `metadata.template_version.mismatch`、`metadata.matrix_id.mismatch` | 上次生成的元数据与依赖组合，详见[升级流程](./cli-build.md#模板更新和版本升级) |
 
-从 `v1.8` 开始，发布节奏按双轨设计；`v1.11.3` 继续沿用同一规则：
+`expo.extra.expoHarmony.doctor` 下的 `excludeDependencies`、`excludePlugins` 和 `coverageProfile` 会影响报告。被排除的模块仍可能进入 Metro 的依赖图。应用需要有独立的平台实现或验证其不会在鸿蒙上加载。
+
+## 正式支持的判定
 
 <!-- GENERATED:support-matrix-release-tracks:start -->
-- `latest`
-  - 承接完整验收的 `verified` 能力与不放宽承诺的稳定工具链 patch
-  - 只允许 verified sample / gate、稳定工具链 gate 与明确 acceptance 作为发布依据
-- `next`
-  - 承接 preview fast track
-  - 必须至少通过 preview sample、bundle、debug build gate
-  - 不得被描述为 verified 或 release-ready
+npm 用 `latest` 分发正式版，用 `next` 分发预发布版。安装正式版也能试用预览和实验模块。只有 `verified` 组合内通过验收的行为属于正式支持范围。
 <!-- GENERATED:support-matrix-release-tracks:end -->
 
-## Capability Promotion Gate
-
-能力从 `preview` 晋升到 `verified` 前，必须同时满足：
-
-- 进入真实 runtime path，`runtimeMode` 不再是 `shim`
-- 官方 sample 可运行
-- `bundle` 成功
-- debug `build-hap` 成功
-- device-side 场景验收完成
-- release signing / release HAP 验收完成
-- 文档、矩阵、roadmap、acceptance 记录同 PR 更新
-
-`v1.11.2` 记录的 simulator evidence 只覆盖当前本地 ccnubox_rn dirty checkout 的 signed HAP 构建、安装和启动；单 capability 的 release acceptance 仍必须按各自记录单独关闭。
-
-`v1.8.x` repo-only closeout 不改变 capability evidence source：`device=yes[manual-doc]` 仍只代表既有人工基线，`release=no[none]` 仍表示没有单 capability release HAP runtime evidence。
-
-## 当前仍未进入正式公开承诺
-
-- bare Expo；当前只进入 intake / debug baseline
-- `expo-secure-store`、`expo-asset`、`expo-device`、`expo-clipboard`、`expo-haptics` 已接入原生能力，但仍保持 preview，不代表全部 Expo API 或实机／release 已验证
-- `@react-native-async-storage/async-storage`、`react-native-screens`、`react-native-safe-area-context` 当前仍只是 Wave A experimental onboarding
-- `react-native-webview`、JPush runtime、`expo-media-library`、`lottie-react-native`、`@shopify/react-native-skia` 当前仍只是 Wave B experimental onboarding
-- 多 Expo / RNOH 并行 verified 矩阵
-- 任意第三方 native package 的即时正式承诺
-
-说明：
-
-- 上述项目并没有从 roadmap 消失；它们会逐步进入同一条主线 capability catalog
-- 这份 support matrix 只记录当前已经公开验证到哪一步，而不是未来愿景本身
+一个模块进入 `verified` 前需要实际运行时实现、可重复运行的官方样例、JS 打包、Debug HAP、真机行为和签名 Release 验收记录。维护者在同一变更中更新能力定义、文档和验收证据。[2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)说明了正式发布时实际完成的检查。

@@ -1,113 +1,55 @@
-# npm 发布说明
+# npm 包的检查和发布
 
-`expo-harmony-toolkit` 继续公开发布到 npm，但从现在开始明确区分两条发布轨：
+本文面向 `expo-harmony-toolkit` 维护者。应用开发者构建签名 HAP 的流程见[签名指南](./signing-and-release.md)。
 
-- `latest`
-  - 发布完整验收的 `verified` 能力，或不放宽公开承诺的稳定工具链 patch
-  - 面向正式公开承诺与稳定工具链修复
-- `next`
-  - 承接 preview fast track
-  - 面向更快的集成反馈，不等于 verified 或 release-ready
+## 正式包与预发布包
 
-## 发布轨策略
+[发布脚本](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/scripts/release-channel.js)读取 `package.json` 的版本。正式版本对应 npm 的 `latest`，含预发布标识的版本对应 `next`。正式版可以直接从本地候选包完成验证，无需先向 npm 发布预览包。
 
-固定策略：
+发布标签、应用支持级别和样例分组分别回答三个问题。标签决定用户默认安装的包，`verified`、`preview` 与 `experimental` 描述[功能的验收范围](./support-matrix.md)，[样例分组](./v2-sample-lanes.md)决定构建检查覆盖哪些项目。稳定版本中的工具链修复不会自动提升模块的支持级别。
 
-- 包名：`expo-harmony-toolkit`
-- 稳定轨 dist-tag：`latest`
-- 快速轨 dist-tag：`next`
-- provenance：GitHub 自动发布开启
-- npm 发布：GitHub Actions 接收版本 tag push
+## 候选提交
 
-推荐理解：
+发布工作流使用 Node.js 22 和 pnpm 10.32.1。维护者在同一提交中更新 `package.json`、`src/core/constants.ts`、必要的锁文件、两种语言的 README、支持矩阵和版本记录。安装时跳过了生命周期脚本，以下顺序保证 `docs:sync` 使用刚编译的生成器。
 
-- `latest` 解决“可以公开承诺什么”，也承接不扩大承诺边界的稳定工具链 patch
-- `next` 解决“怎样更快收敛 preview 能力”
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+pnpm docs:sync
+pnpm exec jest tests/docs.test.ts --runInBand
+pnpm pack:check
+```
 
-## 发布前检查
+`docs:sync` 只更新带标记的段落。维护者需要另外检查手写的命令、升级说明和链接，并确认再次生成没有差异。`pack:check` 检查文件清单。完整的发布检查还会创建真实的 npm 压缩包。
 
-v2 发布轨由 package semver 决定：v2 prerelease 版本发布到 `next`，稳定版本发布到 `latest`。sample lanes 是 packaging gate 分组，不是 npm release channels；精确远端发布状态只记录在各版本 acceptance 文件中。
+**用户看到的 README 来自发布时的包。** [2.0.0 标签中的 README](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/v2.0.0/README.md)仍保留 1.11.4 的版本说明，[后续文档提交](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/commit/e6574d3bcb732a7087694ffa4c06c8bade038be0)只更新了仓库。再次发布前，维护者应当从候选压缩包读取 `package/README.md` 和 `package/README.en.md`，逐项对照版本、安装方式、生成表格和本地链接。包中没有 `acceptance/`、`examples/`、`fixtures/` 或 `tests/`，指向这些目录的公开链接使用 GitHub 地址。
 
-统一执行：
+## 发布前验证
+
+有完整 DevEco 工具链的工作机可以执行以下检查。这条命令仅验证候选包。
 
 ```bash
 pnpm release:check
 ```
 
-`release:check` 先根据 package semver major 选择 gate：
+| 检查 | 成功条件 |
+| --- | --- |
+| 编译与测试 | `pnpm build` 和 `pnpm test` 通过 |
+| 版本组合 | `pnpm compat:check` 和 `pnpm compat:check:native` 验证 SDK 55、56、57 的最小项目和原生功能样例。`EXPO_HARMONY_COMPAT_BUILD_HAP=1` 为这两组检查增加 HAP 构建 |
+| 包内容 | `npm pack` 创建单一压缩包。清单包含编译产物、模板和公开文档，排除样例、测试和内部计划 |
+| 消费项目依赖 | 独立空项目安装该压缩包，`pnpm audit --prod --json` 的 `metadata.vulnerabilities.critical` 必须为 0。仓库开发依赖与样例的审计结果另行记录 |
+| 七个样例 | 每个临时项目安装同一压缩包，执行指定级别的诊断、初始化、两次同步和 JS 打包。第二次同步没有写入或跳过的文件，每份 bundle 都含本项目标记 |
+| 原生构建 | 默认对这七个项目分别构建 Debug HAP。应用签名、模拟器和真机运行另行验收 |
 
-- v1 保留既有单 sample 语义：`latest` 使用 `official-ui-stack-sample` 的 strict doctor，`next` 使用 `official-native-capabilities-sample` 的 preview doctor。
-- v2 直接读取内部 manifest，以同一个 packed tarball 执行 5 lane groups / 7 physical projects。
+没有 DevEco 的托管 CI 使用 `EXPO_HARMONY_RELEASE_SKIP_HAP=1 pnpm release:check`，仍会运行全部七个项目的打包检查。`EXPO_HARMONY_RELEASE_ARTIFACT_DIR` 可指定单独的产物目录，以保留检查通过的压缩包。该目录需要与旧产物分开。
 
-固定覆盖：
+## GitHub 发布和回读
 
-- `pnpm build`
-- `pnpm test`
-- `pnpm compat:check` 与 `pnpm compat:check:native`：Expo 55 / 56 / 57 的 minimal 和 native-capability doctor / init / bundle；设置 `EXPO_HARMONY_COMPAT_BUILD_HAP=1` 时另执行真实 HAP 构建
-- 单次实际 `npm pack` 与 tarball 文件清单检查
-- tarball 文件清单检查，不允许包含 `examples/`、`fixtures/`、`tests/`
-- 同一 tarball 的独立 consumer production dependency graph audit，要求 critical advisories 为 0
-- v2 每个 project 都执行 JSON doctor 结果验证、`init --force`、两次 `sync-template --force`、marker-bearing bundle
-- 第二次 sync 必须同时满足 `written=0` 与 `skipped=0`
+[发布工作流](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/.github/workflows/release.yml)使用 npm Trusted Publishing。发布身份绑定仓库及 `release.yml`，工作流使用 GitHub 托管运行器和 `id-token: write`。
 
-consumer audit 只覆盖发布 tarball 的实际 consumer graph。workspace/examples audit 不属于 publish hard gate；它继续单独记录既有开发与 sample baseline，不能拿总数或未经审查的 allowlist 代替 consumer 的 `critical=0` 判定。
+1. **检查候选提交。** 普通分支上的 CI 和手动触发的 `workflow_dispatch` 不发布 npm 包。手动检查无需版本标签。
+2. **发布正式版本。** 获得发布授权后，维护者在已验收的提交上创建并推送与 `v<package version>` 完全相符的标签。版本不匹配会中止工作流。只有匹配的标签推送会触发实际发布。
+3. **确认产物。** 工作流从本轮临时目录取得唯一的 `.tgz`，按版本选择 dist-tag 并带 `--provenance` 发布。维护者核对实际工作流、标签对应的提交、npm 版本、dist-tag、完整性和来源证明。
+4. **保存证据。** 维护者从 npm 下载正式包，与通过检查的压缩包比对 SHA-256，再基于原标签创建 GitHub Release。验收文件记录精确的远端状态、设备范围和未完成项。[2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)保留了这次比对结果。
 
-说明：
-
-- hosted CI 可通过 `EXPO_HARMONY_RELEASE_SKIP_HAP=1` 跳过真实 DevEco HAP 构建，但不得跳过任一 portable project
-- debug / release HAP 与 simulator 非实机证据由 capability acceptance、带工具链环境的 CI 或本地验收记录；已有 closeout 不替代 source 变更后的重验，也不替代真机验收
-- `v1.11.0` 是未发布的 burn-down ledger checkpoint；`v1.11.1` 是第一个公开 `v1.11.x`，发布到 `latest` 只代表 sidecar drift 工具链行为收口，不代表 verified/capability 边界放宽
-- `v1.11.2` 已完成非实机 closeout 与 ccnubox signed simulator app-shell gate，并已通过 tag/npm/GitHub Release 发布到 `latest`
-- `v1.11.2` 的 ccnubox signed simulator install/start 记录不替代真机 device acceptance，也不把 preview capability 标为 release-ready
-- `v1.11.3` 在 security commit 后作为不扩大 verified 边界的稳定工具链 patch 发布；`v1.11.4` 负责 publication-state reconciliation
-- 精确远端发布状态只记录在各版本 acceptance 文件中，避免打包的长期发布说明腐化成过期的当前状态
-- `v1.8.3` 只刷新 RNOH runtime / CLI 到 `0.82.29`，仍不宣称 RN `0.83.x` 已进入公开 Harmony 矩阵
-- preview capability 若在报告里显示 `device=yes`，必须同时以 `evidenceSource.device=manual-doc` 对外说明其来源，不得表述成 CI 自动设备验证
-
-## GitHub 自动发布
-
-1. 在 Toolkit 仓库更新版本、双语 README 和对应的验收记录。运行 `pnpm release:check`，将通过检查的发行提交同步到 GitHub `main`。
-2. 在该提交创建版本 tag 并推送到 GitHub。Tag 格式由包版本决定，例如包版本 `2.0.0` 对应 `v2.0.0`。push tag 必须精确等于 `v<package version>`，否则工作流会在发布前失败。
-3. 查看 GitHub Actions 的 `release`。它根据 package semver 选择目标 dist-tag，运行 `release:check`，再用 npm Trusted Publishing 发布这次检查产出的同一份 tarball。Stable 对应 `latest`，prerelease 对应 `next`。
-4. 从 npm 回读版本、dist-tag 和 provenance。沿用已存在的 tag 建立 GitHub Release，把工作流和包校验结果写入该版本的验收记录。
-
-[GitHub 发布工作流](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/.github/workflows/release.yml)
-
-`workflow_dispatch` 不要求 tag，可在候选提交运行同一套检查。推送 `main` 会触发常规 CI。npm 发布步骤只在匹配的 tag push 中运行。
-
-配置要求：
-
-- npm Trusted Publisher 绑定此仓库和 `release.yml`
-- 工作流具备 `id-token: write` 并使用 GitHub-hosted runner
-- 发布命令附带 `--provenance`
-
-## tarball smoke 的安装注意事项
-
-当前公开矩阵内的两套 Git adapter 依赖仍是：
-
-- `@react-native-oh-tpl/react-native-reanimated`
-- `@react-native-oh-tpl/react-native-svg`
-
-为了避免 adapter prepare 阶段拉取私有上游资源，tarball smoke 固定使用：
-
-```bash
-pnpm install --ignore-scripts
-pnpm add --ignore-scripts <tarball>
-```
-
-这不会影响 portable 发布验证；v2 gate 仍要求：
-
-- JSON `doctor`
-- `init` 与两次幂等 `sync-template`
-- 包含唯一 sample marker 的 `bundle`
-
-## 发布边界
-
-- `latest` 不承接 preview capability 的公开承诺，但可以发布不扩大 verified 边界的稳定工具链 patch
-- `next` 可以承接 preview fast track，但不得替代 capability promotion gate
-- 任何声称 verified 的能力都必须具备：
-  - `bundle`
-  - debug `build-hap`
-  - device acceptance
-  - release acceptance
-  - 文档与 acceptance 记录
+包内 README、版本或校验值不匹配时，维护者需要先定位候选提交、工作流和实际下载包之间的差异。已经发布的压缩包不会随 `main` 上的文档修订而改变。

@@ -1,315 +1,107 @@
 <div align="center">
   <h1>Expo Harmony Toolkit</h1>
-  <p><strong>A HarmonyOS migration, admission, and UI-stack build toolkit for Managed/CNG Expo projects, now with a bare intake baseline.</strong></p>
-  <p>One verified UI-stack matrix, additive preview/experimental capability tiers, managed Harmony sidecar scaffolding, and a toolkit-driven <code>doctor → init → bundle → build-hap</code> path.</p>
+  <p><strong>HarmonyOS support for Expo apps</strong></p>
+  <p><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
   <p>
-    <a href="./README.md">简体中文</a> ·
-    <a href="./README.en.md">English</a>
-  </p>
-  <p>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-    <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/latest"><img alt="npm latest" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=111827"></a>
-    <a href="./docs/support-matrix.md"><img alt="Matrix" src="https://img.shields.io/badge/matrix-expo55--rnoh082--ui--stack-2563eb?style=flat-square"></a>
-    <img alt="Input" src="https://img.shields.io/badge/input-Managed%2FCNG%20%2B%20bare%20intake-059669?style=flat-square">
-  </p>
-  <p>
-    <a href="./docs/support-matrix.md">Support Matrix</a> ·
-    <a href="./docs/cli-build.md">CLI Build Guide</a> ·
-    <a href="./docs/official-native-capabilities-sample.md">Official Native Capabilities Sample</a> ·
-    <a href="./docs/official-ui-stack-sample.md">Official UI Stack Sample</a> ·
-    <a href="./docs/v2-sample-lanes.md">v2 Sample Lanes</a> ·
-    <a href="./docs/npm-release.md">npm Release Notes</a> ·
-    <a href="./docs/roadmap.md">Roadmap</a>
+    <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="npm" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+    <a href="./LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
   </p>
 </div>
 
-> [!IMPORTANT]
-> Toolkit 2.0.0 is available. Run `doctor` to check the support tier of an Expo SDK 55–57 Managed/CNG project. `expo55-rnoh082-ui-stack` is the only `verified` matrix. The support commitment for `latest` covers fully accepted `verified` capabilities. [GitHub Release](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/tag/v2.0.0) · [2.0.0 acceptance record](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
+Expo Harmony Toolkit is a community project for building HarmonyOS apps from an existing Expo project. Its standalone `expo-harmony` CLI checks your dependencies, generates a HarmonyOS native project, and packages JavaScript and native code into a HarmonyOS application package (HAP).
 
-> Stable versions publish to `latest`. v2 prereleases publish to `next`. Seven official samples across five groups check the release package at their declared support tiers. [Publishing guide](./docs/npm-release.md) · [Acceptance records](./acceptance/)
-
-> [!TIP]
-> The two validated `@react-native-oh-tpl/*` adapters in the public matrix are currently consumed via exact Git URLs and commits. For repository development and the official UI-stack sample, prefer `pnpm install --ignore-scripts` so adapter prepare hooks do not fail on private upstream resources.
-
-## Overview
-
-`expo-harmony-toolkit` provides a constrained, verifiable Expo-to-Harmony toolchain and now starts exposing preview-tier native capability bridges:
-
-- Expo config plugin entrypoint `app.plugin.js`
-- `expo-harmony doctor`
-- `expo-harmony init`
-- `expo-harmony sync-template`
-- `expo-harmony env`
-- `expo-harmony bundle`
-- `expo-harmony build-hap --mode debug|release`
-- Managed `harmony/` sidecar templates and autolinking artifacts
-- Stable `.expo-harmony/*.json` reports and metadata
-
-## Current Status
+Our goal is to make everyday HarmonyOS development feel as familiar as developing for iOS and Android with Expo. Today the CLI handles project setup and builds. DevEco Studio or `hdc` handles installation and launch.
 
 <!-- GENERATED:readme-current-status:start -->
-| Item | Status |
-| --- | --- |
-| Current version | `v2.0.0` |
-| Support model | `verified + preview + experimental` |
-| Public `verified` matrix | `expo55-rnoh082-ui-stack` |
-| Supported input | Expo SDK 55–57 Managed/CNG projects; bare and catalog-out intake classification |
-| `verified` JS/UI capabilities | `expo-router`, `expo-linking`, `expo-constants`, `react-native-reanimated`, `react-native-svg` |
-| `preview` native capabilities | `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-camera`, `expo-secure-store`, `expo-asset`, `expo-device`, `expo-clipboard`, `expo-haptics` |
-| `experimental` capabilities | `expo-notifications`, `react-native-gesture-handler`, `@react-native-async-storage/async-storage`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`, `jpush-react-native`, `expo-media-library`, `lottie-react-native`, `@shopify/react-native-skia` |
-| Release tracks | `latest` = verified commitments plus stable toolkit patches; `next` = preview fast track |
-| Capability telemetry | `runtimeMode` + `evidence(...)` + `evidenceSource(...)` + `coverageProfile` + `nextActions` |
-| Build path | `doctor -> init -> bundle -> build-hap` |
-| Primary sample | `examples/official-ui-stack-sample` |
-| Preview sample | `examples/official-native-capabilities-sample` |
-| Supporting onboarding samples | `examples/official-app-shell-sample`, `examples/official-minimal-sample`, `examples/official-bare-sample`, `examples/official-wave-a-sample`, `examples/official-wave-b-sample` |
+`v2.0.0` checks projects on Expo SDKs 55, 56, 57. Only `expo55-rnoh082-ui-stack` has passed the full set of checks.
 <!-- GENERATED:readme-current-status:end -->
 
-<details>
-<summary><strong>Still outside the verified public promise</strong></summary>
+[Compatibility](./docs/support-matrix.md) · [Setup and upgrades](./docs/cli-build.md) · [Samples](./docs/v2-sample-lanes.md) · [Roadmap](./docs/roadmap.md#english)
 
-- bare Expo still only reaches the intake baseline
-- `expo-file-system`, `expo-image-picker`, `expo-location`, and `expo-camera` remain `preview`
-- `expo-secure-store`, `expo-asset`, `expo-device`, `expo-clipboard`, and `expo-haptics` remain the `preview` shim baseline
-- `expo-notifications`
-- `react-native-gesture-handler` remains a formal experimental slice
-- `@react-native-async-storage/async-storage`, `react-native-screens`, and `react-native-safe-area-context` remain Wave A experimental onboarding
-- `react-native-webview`, JPush runtime, `expo-media-library`, `lottie-react-native`, and `@shopify/react-native-skia` remain Wave B experimental onboarding
-- multiple public matrices
+## Will my Expo app work?
 
-</details>
-
-## Installation
-
-Published npm package:
+The CLI requires Node.js 20 or later. These commands install it in your app and inspect the Expo configuration and dependencies. The default `doctor` check evaluates the `verified` tier. It needs no DevEco installation and creates no native project.
 
 ```bash
 pnpm add -D expo-harmony-toolkit
-# or
-npm install -D expo-harmony-toolkit
+pnpm exec expo-harmony doctor
 ```
 
-When upgrading from 1.11.x, keep your existing sidecar and Metro edits. Use the CLI guide to check the project, sync the template, and rebuild. [CLI build and upgrade guide](./docs/cli-build.md)
+`Eligibility: eligible` means the project passed the requested static checks. For `ineligible` projects, the report lists blockers and suggested fixes. A successful exit alone can hide blockers. CI can use `pnpm exec expo-harmony doctor --strict` to fail the job when the project falls outside the verified tier.
 
-After installation, prefer invoking the CLI through the local project dependency:
+<!-- GENERATED:readme-support-matrix:start -->
+| Expo SDK | React | React Native | RNOH / CLI | Tier |
+| --- | --- | --- | --- | --- |
+| `55` | `19.1.1` | `0.82.1` | `0.82.30` | `verified` |
+| `55` | `>=19.2.0 <20.0.0` | `>=0.83.0 <0.84.0` | `0.82.30` | `preview` |
+| `56` | `>=19.2.0 <20.0.0` | `>=0.85.0 <0.86.0` | `0.82.30` | `preview` |
+| `57` | `>=19.2.0 <20.0.0` | `>=0.86.0 <0.87.0` | `0.82.30` | `preview` |
+
+The official samples exercise `expo-router`, `expo-linking`, `expo-constants`, `react-native-reanimated`, `react-native-svg` on the `verified` combination.
+<!-- GENERATED:readme-support-matrix:end -->
+
+Individual modules have their own support levels. For a preview combination, `pnpm exec expo-harmony doctor --target-tier preview` evaluates the project against the wider set of rules. [Harmony-only dependency aliases](./docs/cli-build.md#平台依赖) let an app keep its existing iOS and Android versions.
+
+> **Before changing an existing app**
+> On React 19, `init`, `sync-template` and the default `bundle` path can leave edits in older Reanimated files under `node_modules`. A separate working copy with its own dependency installation keeps your first trial isolated. `build-hap` also runs `bundle`.
+
+## A debug HAP from an existing app
+
+Once the dependency check passes and DevEco Studio and the HarmonyOS SDK are available, these commands generate the native project and build a HAP from the app root. `build-hap` also bundles JavaScript.
 
 ```bash
-pnpm exec expo-harmony doctor --project-root .
-# or
-npx expo-harmony doctor --project-root .
-```
-
-If you are developing inside this repository or running the official UI-stack sample directly, still prefer:
-
-```bash
-pnpm install --ignore-scripts
-```
-
-This avoids adapter prepare hooks failing on private upstream resources.
-
-## Recommended Plugin Wiring
-
-Add the config plugin to your Expo config so prebuild metadata and CLI-derived Harmony identifiers stay aligned:
-
-```json
-{
-  "expo": {
-    "android": {
-      "package": "com.example.app"
-    },
-    "plugins": [
-      "expo-router",
-      [
-        "expo-harmony-toolkit",
-        {
-          "entryModuleName": "entry"
-        }
-      ]
-    ]
-  }
-}
-```
-
-Notes:
-
-- If `android.package` or `ios.bundleIdentifier` is already set, you usually do not need to pass `bundleName`
-- `entryModuleName` defaults to `entry`; only pin it explicitly when you want to make that choice obvious
-- the toolkit does not auto-install validated UI-stack dependencies; use `doctor --strict` as the real admission gate
-
-## Usage
-
-1. Run the admission check first:
-
-```bash
-cd /path/to/app
-pnpm exec expo-harmony doctor --project-root .
-pnpm exec expo-harmony doctor --project-root . --strict
-pnpm exec expo-harmony doctor --project-root . --target-tier preview
-```
-
-2. Generate or refresh the managed Harmony sidecar:
-
-```bash
-pnpm exec expo-harmony init --project-root .
-pnpm exec expo-harmony sync-template --project-root .
-```
-
-3. Generate the JavaScript bundle, or continue into Harmony build steps:
-
-```bash
-pnpm exec expo-harmony bundle --project-root .
+pnpm exec expo-harmony init
 pnpm exec expo-harmony env --strict
 pnpm exec expo-harmony build-hap --mode debug
 ```
 
-4. For a release build, verify signing first and then run:
+`init` adds `harmony:*` scripts and generates `harmony/`, `.expo-harmony/` and `metro.harmony.config.js`. The [upgrade guide](./docs/cli-build.md#模板更新和版本升级) covers projects with custom HarmonyOS configuration.
+
+## Starting from the minimal sample
+
+The [minimal sample](./docs/official-minimal-sample.md) already declares the required dependencies. The following commands start at the root of the [Toolkit repository](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit) and use pnpm 10.32.1. The install skips lifecycle scripts, so the second command compiles the CLI used by the samples.
 
 ```bash
-pnpm exec expo-harmony env
-pnpm exec expo-harmony build-hap --mode release
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+cd examples/official-minimal-sample
+pnpm run harmony:doctor:strict
+pnpm run harmony:init
+pnpm run harmony:bundle
 ```
 
-Common decision points:
+The sample now has a native project in `harmony/` and a JavaScript bundle at `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`. You can verify this step without the HarmonyOS SDK.
 
-- Want to know whether the current project still matches the public matrix: run `doctor --strict`
-- Want to know whether the project at least falls into preview / experimental tiers: run `doctor --target-tier preview` or `doctor --target-tier experimental`
-- Changed dependencies, Expo config, or plugin wiring: run `sync-template`
-- Only want to verify JavaScript/UI portability: run `bundle`
-- About to open DevEco Studio or build a HAP locally: run `env` first
+With DevEco Studio, the HarmonyOS SDK and the build tools installed, the following commands build a debug HAP from the same sample directory.
 
-## Support Matrix
+```bash
+pnpm run harmony:env
+pnpm run harmony:build:debug
+```
 
-<!-- GENERATED:readme-support-matrix:start -->
-- `verified`: the only public matrix remains `expo55-rnoh082-ui-stack`
-- `preview project shapes`: `expo55-rn083-rnoh082-preview`, `expo56-rn085-rnoh082-preview`, `expo57-rn086-rnoh082-preview`
-- `preview`: `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-camera`, `expo-secure-store`, `expo-asset`, `expo-device`, `expo-clipboard`, `expo-haptics`
-- `experimental`: `expo-notifications`, `react-native-gesture-handler`, `@react-native-async-storage/async-storage`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`, `jpush-react-native`, `expo-media-library`, `lottie-react-native`, `@shopify/react-native-skia`
+Both workflows list the outputs in `artifactPaths` in `.expo-harmony/build-report.json`. The unsigned minimal sample produces `entry-default-unsigned.hap`. Installation on a physical device requires a signing profile that matches the app and device. The [signing guide](./docs/signing-and-release.md) covers that step.
 
-`doctor --strict` still means `verified` only. `doctor --target-tier preview` admits preview project shapes and capabilities without claiming RNOH runtime parity or a formal support promise.
+## How CCNU Box kept its iOS and Android dependencies
 
-- `doctor-report.json` exposes `capabilities[].runtimeMode`
-- `doctor-report.json` and `toolkit-config.json` expose `evidence.bundle`, `evidence.debugBuild`, `evidence.device`, and `evidence.release`
-- `doctor-report.json` and `toolkit-config.json` expose `evidenceSource.bundle`, `evidenceSource.debugBuild`, `evidenceSource.device`, and `evidenceSource.release`
-- `doctor-report.json` and `toolkit-config.json` also expose `coverageProfile` plus ordered `nextActions`
-- `runtimeMode=shim` means the capability still has not reached a verified runtime path even if bundling and debug-build scaffolding already exist
-- `evidenceSource.device=manual-doc` means the current device signal comes from manual acceptance records, not automated verification
-<!-- GENERATED:readme-support-matrix:end -->
+[CCNU Box PR #278](https://github.com/Muxi-X/ccnubox_rn/pull/278) uses Expo 56 and React Native 0.85.3 in the shared app. A separate [Metro configuration](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/metro.harmony.config.js) selects React and component versions compatible with React Native for OpenHarmony (RNOH) 0.82.30. The app supplies its own offline calendar PDF viewer and home screen timetable widgets.
 
-Starting in this refresh, `doctor` also emits `buildabilityRisk`, `coverageProfile`, `gapCategory`, and ordered `nextActions` so matrix drift, official-module gaps, third-party native blockers, and bare-workflow tracks no longer get described the same way. This does not relax any gate; it only improves diagnosis.
+The team built a release HAP with the published npm package. They used a device-bound debug profile and local test data to check the timetable, photo cropping, feedback attachments and offline calendar on a physical device. Production campus login, push delivery and over-the-air updates still need separate verification. [Release evidence](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
-See [docs/support-matrix.md](./docs/support-matrix.md) for the full allowlist, pairing rules, exact specifiers, issue codes, and release gates.
+## How the pieces fit together
 
-If you want the `v1.8.x` promotion board directly, use [acceptance/v1.8.x-capability-board.md](./acceptance/v1.8.x-capability-board.md).
+| Project input | What the Toolkit does | What the app developer owns |
+| --- | --- | --- |
+| Expo config and `package.json` | `doctor` checks versions, modules and app identifiers | Dependency choices and platform implementations for missing APIs |
+| JavaScript, TypeScript and assets | Metro resolves modules for HarmonyOS. `bundle` writes code and assets. | Custom Metro rules and platform-specific behavior |
+| Native project | `init` generates the project. `build-hap` runs bundling, ohpm and Hvigor. | Native customizations, signing and device testing |
 
-## Official Samples
+## Further reading
 
-- `examples/official-ui-stack-sample`
-  The current public main sample, covering router, linking, constants, SVG, reanimated, and the Harmony sidecar build flow.
-- `examples/official-native-capabilities-sample`
-  Preview walkthrough sample for `expo-file-system`, `expo-image-picker`, `expo-location`, `expo-camera`, and the v1.9 app foundation modules, keeping core subsets, permissions, bundle/debug evidence, and per-capability acceptance tracking explicit.
-- `examples/official-app-shell-sample`
-  The minimal App Shell onboarding sample that demonstrates router, linking, constants, pathname, observed URL, and a generated deep-link flow.
-- `examples/official-minimal-sample`
-  The smallest onboarding sample, explaining the shortest `doctor -> init -> bundle -> build-hap` chain and what it intentionally does not cover.
-- `examples/official-bare-sample`
-  The bare lane's independent packaging marker and experimental intake sample.
-- `examples/official-wave-a-sample`
-  The Wave A lane for gesture, async storage, the safe-area limitation, and the screens fallback.
-- `examples/official-wave-b-sample`
-  The Wave B lane for WebView, media library, Lottie, push fallbacks, and the Skia fallback.
+The detailed guides are in Chinese. The roadmap is available in both languages.
 
-See:
+- [Routing and deep links](./docs/official-app-shell-sample.md), [SVG and animation](./docs/official-ui-stack-sample.md), [file access, camera and other native modules](./docs/official-native-capabilities-sample.md)
+- [Roadmap](./docs/roadmap.md#english) and [release history](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
+- [Contributing](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md), [issues](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues) and [npm releases](./docs/npm-release.md)
 
-- [Official Native Capabilities Sample Guide](./docs/official-native-capabilities-sample.md)
-- [Official UI Stack Sample Guide](./docs/official-ui-stack-sample.md)
-- [Official App Shell Sample Guide](./docs/official-app-shell-sample.md)
-- [Official Minimal Sample Guide](./docs/official-minimal-sample.md)
-- [v2 Official Sample Lanes](./docs/v2-sample-lanes.md)
-
-## CLI Commands
-
-| Command | Purpose |
-| --- | --- |
-| `expo-harmony doctor` | Inspect Expo config and dependencies and produce a migration report |
-| `expo-harmony doctor --strict` | Run the formal matrix admission gate |
-| `expo-harmony doctor --target-tier preview` | Evaluate whether the project fits at least the preview support tier |
-| `expo-harmony init` | Generate Harmony sidecar files, autolinking artifacts, metadata, and package scripts |
-| `expo-harmony sync-template` | Reapply managed templates and report drift |
-| `expo-harmony env` | Check the local DevEco / hvigor / hdc / signing environment |
-| `expo-harmony bundle` | Generate a standard `bundle.harmony.js` |
-| `expo-harmony build-hap --mode debug` | Trigger a debug HAP build |
-| `expo-harmony build-hap --mode release` | Trigger a release HAP build; signing must be ready |
-
-Key managed outputs include:
-
-- `harmony/oh-package.json5`
-- `harmony/entry/src/main/ets/RNOHPackagesFactory.ets`
-- `harmony/entry/src/main/cpp/RNOHPackagesFactory.h`
-- `harmony/entry/src/main/cpp/autolinking.cmake`
-- `metro.harmony.config.js`
-- `.expo-harmony/manifest.json`
-- `.expo-harmony/toolkit-config.json`
-- `.expo-harmony/doctor-report.json`
-- `.expo-harmony/env-report.json`
-- `.expo-harmony/build-report.json`
-
-## Release And Validation
-
-Pre-publish checks:
-
-- `pnpm build`
-- `pnpm test`
-- one real `npm pack` plus tarball-file validation
-- an isolated production consumer graph for the same tarball must pass a `critical=0` audit
-- v1 retains the single-sample `latest` / `next` smoke behavior
-- v2 runs 5 lane groups / 7 physical projects; each project must pass parsed JSON doctor, init, two syncs, and a marker-bearing bundle
-
-Update the default branch with the checked release commit, then push its version tag to publish through GitHub Actions.
-
-- `stable/latest`: only verified samples and fully accepted capabilities
-- `fast-track/next`: preview sample smoke and preview capability validation
-- GitHub auto-publish derives `latest` or `next` from package semver and requires an exact package-version tag on push. `workflow_dispatch` only runs the release checks
-- `build-hap --mode debug` still does not block hosted npm publishing
-
-Additional preview evidence semantics:
-
-- `bundle/debugBuild` are marked as `automated`
-- `device` is marked as `manual-doc`, which means a human acceptance record exists rather than CI automation
-- `release` is marked as `none`, which means no release evidence exists yet
-
-Manual Harmony acceptance still requires:
-
-- `official-ui-stack-sample` launches successfully
-- SVG renders correctly
-- pressing the home-screen motion rail triggers visible animation
-- routing still works after the animation completes
-- `Build Debug Hap(s)` succeeds
-- `official-native-capabilities-sample` at least proves Batch A+B preview route bundling, generated Harmony permissions, and the debug build path
-
-Verified promotion still additionally requires:
-
-- device-side acceptance
-- release signing plus `build-hap --mode release`
-- roadmap, support matrix, README, and acceptance records updated in the same PR
-
-See [docs/npm-release.md](./docs/npm-release.md) and [docs/signing-and-release.md](./docs/signing-and-release.md).
-
-## Documentation
-
-- [Support Matrix](./docs/support-matrix.md)
-- [CLI Build Guide](./docs/cli-build.md)
-- [Official Native Capabilities Sample Guide](./docs/official-native-capabilities-sample.md)
-- [Official UI Stack Sample Guide](./docs/official-ui-stack-sample.md)
-- [Official App Shell Sample Guide](./docs/official-app-shell-sample.md)
-- [Official Minimal Sample Guide](./docs/official-minimal-sample.md)
-- [v2 Official Sample Lanes](./docs/v2-sample-lanes.md)
-- [npm Release Notes](./docs/npm-release.md)
-- [Signing and Release Notes](./docs/signing-and-release.md)
-- [Roadmap](./docs/roadmap.md)
-
-Acceptance logs stay in the repo-only [`acceptance/`](./acceptance/) directory and are not shipped inside the npm tarball.
-
-## License
-
-Released under the [MIT License](./LICENSE).
+[MIT License](./LICENSE)
