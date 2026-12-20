@@ -1,8 +1,29 @@
-import { CapabilityDefinition } from '../../types';
+import { HARMONY_NATIVE_ADAPTERS } from '../../data/uiStack';
+import { CapabilityDefinition, PackageJson } from '../../types';
+
+const LEGACY_GESTURE_HANDLER_ALIAS = 'react-native-gesture-handler-legacy';
 
 export function renderMetroConfig(
   enabledCapabilities: readonly CapabilityDefinition[],
+  packageJson: PackageJson = {},
 ): string {
+  const dependencies = {
+    ...packageJson.peerDependencies,
+    ...packageJson.devDependencies,
+    ...packageJson.dependencies,
+  };
+  const packageAliases: Record<string, { source: string; adapter: string }> = {};
+  for (const { canonicalPackageName, adapterPackageName } of HARMONY_NATIVE_ADAPTERS) {
+    const source = Object.keys(dependencies).find((name) =>
+      name !== canonicalPackageName &&
+      name !== LEGACY_GESTURE_HANDLER_ALIAS &&
+      dependencies[name].startsWith(`npm:${canonicalPackageName}@`),
+    );
+    if (source && dependencies[adapterPackageName]) {
+      packageAliases[canonicalPackageName] = { source, adapter: adapterPackageName };
+    }
+  }
+  const hasPackageAliases = Object.keys(packageAliases).length > 0;
   const reactNativeGestureHandlerRootAlias = enabledCapabilities.some(
     (capability) => capability.packageName === 'react-native-gesture-handler',
   )
@@ -34,6 +55,9 @@ process.env.EXPO_ROUTER_APP_ROOT = process.env.EXPO_ROUTER_APP_ROOT ?? 'app';
 
 const { getDefaultConfig } = require('expo/metro-config');
 const { createHarmonyMetroConfig } = require('@react-native-oh/react-native-harmony/metro.config');
+${hasPackageAliases ? `const { createHarmonyPackageResolver } = require('expo-harmony-toolkit/metro');
+const resolveHarmonyPackage = createHarmonyPackageResolver(__dirname, ${JSON.stringify(packageAliases, null, 2)});
+` : ''}
 
 const defaultConfig = getDefaultConfig(__dirname);
 const harmonyConfig = createHarmonyMetroConfig({
@@ -47,10 +71,14 @@ const expoHarmonyShims = {
   ),
 ${previewCapabilityAliases ? `${previewCapabilityAliases}\n` : ''}};
 const uiStackRootModuleAliases = {
+  ...(fs.existsSync(path.join(__dirname, 'node_modules/@harmony-js/react/package.json'))
+    ? { react: path.dirname(require.resolve('@harmony-js/react/package.json')) }
+    : {}),
 ${reactNativeGestureHandlerRootAlias}  'react-native-reanimated': path.resolve(__dirname, 'node_modules/react-native-reanimated'),
 ${reactNativeScreensRootAlias}  'react-native-svg': path.resolve(__dirname, 'node_modules/react-native-svg'),
 };
 const resolvePackageAlias = (context, moduleName, platform, aliases) => {
+  if (platform !== 'harmony') return null;
   for (const [aliasedModuleName, aliasedModulePath] of Object.entries(aliases)) {
     if (moduleName === aliasedModuleName) {
       return context.resolveRequest(context, aliasedModulePath, platform);
@@ -160,8 +188,11 @@ const resolveReactNativeCompatibilityWrapper = (context, moduleName, platform) =
   return null;
 };
 const resolveExpoHarmonyShim = (context, moduleName, platform) => {
-  // ponytail: the Harmony 2.14 adapter needs 2.x internals; remove when its adapter supports Gesture Handler 3.
-  const legacyGestureRoot = path.resolve(__dirname, 'node_modules/react-native-gesture-handler-legacy');
+${hasPackageAliases ? `  const packageResolution = resolveHarmonyPackage(context, moduleName, platform);
+  if (packageResolution) return packageResolution;
+
+` : ''}  // The Harmony 2.14 adapter needs 2.x internals when the app uses Gesture Handler 3.
+  const legacyGestureRoot = path.resolve(__dirname, 'node_modules/${LEGACY_GESTURE_HANDLER_ALIAS}');
   if (
     platform === 'harmony' &&
     context.originModulePath?.includes(path.sep + 'node_modules' + path.sep + '@react-native-oh-tpl' + path.sep + 'react-native-gesture-handler' + path.sep) &&

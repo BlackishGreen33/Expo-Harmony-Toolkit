@@ -4,6 +4,8 @@ import fs from 'fs-extra';
 import JSON5 from 'json5';
 import os from 'os';
 import path from 'path';
+import ts from 'typescript';
+import { runInNewContext } from 'node:vm';
 import { TOOLKIT_VERSION } from '../src/core/constants';
 import { initProject, syncProjectTemplate } from '../src/core/template';
 import { readManifest, readToolkitConfig, writeBuildReport } from '../src/core/metadata';
@@ -65,6 +67,79 @@ async function writeLocalSigningConfig(projectRoot: string): Promise<void> {
 }
 
 describe('init project', () => {
+  it('initializes ArkWeb before the RNOH worker only for WebView projects', async () => {
+    for (const withWebView of [false, true]) {
+      const projectRoot = await (withWebView ? createTempCcnuboxLikeFixture() : createTempFixture());
+      await initProject(projectRoot, false);
+      const entry = await fs.readFile(path.join(projectRoot, 'harmony/entry/src/main/ets/entryability/EntryAbility.ets'), 'utf8');
+      const calls: string[] = [];
+      const exports: Record<string, any> = {};
+      runInNewContext(ts.transpileModule(entry, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
+      }).outputText, { exports, require: (name: string) => {
+        if (name === '@ohos.web.webview') return { WebviewController: { initializeWebEngine: () => calls.push('arkweb') } };
+        return { RNAbility: class { onCreate() { calls.push('worker'); } } };
+      } });
+      new exports.default().onCreate({}, {});
+      expect(calls).toEqual(withWebView ? ['arkweb', 'worker'] : ['worker']);
+      if (!withWebView) expect(entry).not.toContain('@ohos.web.webview');
+    }
+  });
+
+  it('registers Expo schemes for implicit native deep links without changing the Expo config', async () => {
+    const projectRoot = await createTempFixture();
+    const configPath = path.join(projectRoot, 'app.json');
+    const config = await fs.readJson(configPath);
+    config.expo.scheme = ['sample-preview', 'sample', 'sample'];
+    await fs.writeJson(configPath, config);
+    await initProject(projectRoot, false);
+    const modulePath = path.join(projectRoot, 'harmony/entry/src/main/module.json5');
+    const moduleConfig = JSON5.parse(await fs.readFile(modulePath, 'utf8'));
+    expect(moduleConfig.module.abilities[0].skills).toContainEqual({
+      actions: ['ohos.want.action.viewData'],
+      entities: ['entity.system.browsable'],
+      uris: [{ scheme: 'sample' }, { scheme: 'sample-preview' }],
+    });
+    expect(moduleConfig.module.querySchemes).toEqual(['http', 'https', 'sample', 'sample-preview']);
+    expect(await fs.readJson(configPath)).toEqual(config);
+    const secondRun = await syncProjectTemplate(projectRoot, false);
+    expect(secondRun.writtenFiles).not.toContain('harmony/entry/src/main/module.json5');
+    config.expo.scheme = 'invalid://path';
+    await fs.writeJson(configPath, config);
+    await expect(syncProjectTemplate(projectRoot, false)).rejects.toThrow('valid URI schemes');
+  });
+
+  it('copies the Expo PNG icon into Harmony resources without overwriting a custom sidecar', async () => {
+    const projectRoot = await createTempFixture();
+    const configPath = path.join(projectRoot, 'app.json');
+    const config = await fs.readJson(configPath);
+    config.expo.icon = './icon.png';
+    await fs.writeJson(configPath, config);
+    const icon = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X8rsAAAAASUVORK5CYII=', 'base64');
+    await fs.writeFile(path.join(projectRoot, 'icon.png'), icon);
+    await initProject(projectRoot, false);
+    const outputs = [
+      'harmony/AppScope/resources/base/media/app_icon.png',
+      'harmony/entry/src/main/resources/base/media/foreground.png',
+      'harmony/entry/src/main/resources/base/media/startIcon.png',
+    ];
+    for (const output of outputs) {
+      expect(await fs.readFile(path.join(projectRoot, output))).toEqual(icon);
+    }
+    const custom = Buffer.concat([icon, Buffer.from('custom sidecar')]);
+    await fs.writeFile(path.join(projectRoot, outputs[0]), custom);
+    const result = await syncProjectTemplate(projectRoot, false);
+    expect(result.skippedFiles).toContain(outputs[0]);
+    expect(await fs.readFile(path.join(projectRoot, outputs[0]))).toEqual(custom);
+    expect(await fs.readJson(configPath)).toEqual(config);
+
+    await fs.writeFile(path.join(projectRoot, 'icon.png'), '<svg/>');
+    await expect(syncProjectTemplate(projectRoot, false)).rejects.toThrow('local PNG');
+    config.expo.icon = 'https://example.invalid/icon.png';
+    await fs.writeJson(configPath, config);
+    await expect(syncProjectTemplate(projectRoot, false)).rejects.toThrow('local PNG');
+  });
+
   it('writes scaffold files and remains idempotent on the second run', async () => {
     const projectRoot = await createTempFixture();
 
@@ -73,9 +148,17 @@ describe('init project', () => {
     const packageJson = await fs.readJson(path.join(projectRoot, 'package.json'));
     const manifest = await readManifest(projectRoot);
     const toolkitConfig = await readToolkitConfig(projectRoot);
+    const moduleConfig = JSON5.parse(await fs.readFile(path.join(projectRoot, 'harmony/entry/src/main/module.json5'), 'utf8'));
+    expect(moduleConfig.module.querySchemes).toEqual(['http', 'https', 'com.example.expoharmonyfixture']);
+    expect(moduleConfig.module.abilities[0].skills[0].uris).toEqual([{ scheme: 'com.example.expoharmonyfixture' }]);
+    const appScope = JSON5.parse(await fs.readFile(path.join(projectRoot, 'harmony/AppScope/app.json5'), 'utf8'));
+    // The module label is inherited from its main ability; PhotoAccessHelper matches it to the app label.
+    const mainAbility = moduleConfig.module.abilities.find((ability: { name: string }) => ability.name === moduleConfig.module.mainElement);
+    expect(mainAbility.label).toBe(appScope.app.label);
 
     expect(firstRun.sync.writtenFiles).toContain('harmony/README.md');
     expect(await fs.pathExists(path.join(projectRoot, 'metro.harmony.config.js'))).toBe(true);
+    expect(await fs.readFile(path.join(projectRoot, 'metro.harmony.config.js'), 'utf8')).toContain("'@harmony-js/react/package.json'");
     expect(packageJson.scripts['harmony:init']).toBe('expo-harmony init');
     expect(packageJson.scripts['harmony:env']).toBe('expo-harmony env');
     expect(packageJson.scripts['harmony:bundle']).toBe('expo-harmony bundle');
@@ -286,7 +369,7 @@ describe('init project', () => {
     const toolkitConfig = await readToolkitConfig(projectRoot);
 
     expect(moduleConfig).toContain('ohos.permission.CAMERA');
-    expect(moduleConfig).toContain('ohos.permission.READ_IMAGEVIDEO');
+    expect(moduleConfig).not.toContain('ohos.permission.READ_IMAGEVIDEO');
     expect(moduleConfig).toContain('ohos.permission.LOCATION');
     expect(moduleConfig).toContain('ohos.permission.APPROXIMATELY_LOCATION');
     expect(moduleConfig).toContain('ohos.permission.MICROPHONE');
@@ -306,7 +389,7 @@ describe('init project', () => {
     expect(fileSystemNativeModule).toContain('this.assertValidBase64(contents);');
     expect(imagePickerShim).toContain('launchImageLibraryAsync');
     expect(imagePickerShim).toContain('getPendingResultAsync');
-    expect(locationShim).toContain('startWatchPosition');
+    expect(locationShim).toContain('ExpoHarmonyLocationWatch');
     expect(locationShim).toContain('getHeadingAsync');
     expect(cameraShim).toContain("requireNativeComponent('ExpoHarmonyCameraView')");
     expect(cameraShim).toContain("invokeNative('pausePreview', 'CameraView.pausePreview'");
@@ -323,7 +406,9 @@ describe('init project', () => {
     );
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.bundle)).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.debugBuild)).toBe(true);
-    expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.device)).toBe(true);
+    expect(toolkitConfig?.capabilities.every((capability) =>
+      capability.evidence.device === (capability.id !== 'expo-camera'),
+    )).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.release === false)).toBe(
       true,
     );
@@ -333,9 +418,9 @@ describe('init project', () => {
     expect(
       toolkitConfig?.capabilities.every((capability) => capability.evidenceSource.debugBuild === 'automated'),
     ).toBe(true);
-    expect(toolkitConfig?.capabilities.every((capability) => capability.evidenceSource.device === 'manual-doc')).toBe(
-      true,
-    );
+    expect(toolkitConfig?.capabilities.every((capability) =>
+      capability.evidenceSource.device === (capability.id === 'expo-camera' ? 'none' : 'manual-doc'),
+    )).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidenceSource.release === 'none')).toBe(
       true,
     );
@@ -343,7 +428,6 @@ describe('init project', () => {
       expect.arrayContaining([
         'ohos.permission.CAMERA',
         'ohos.permission.MICROPHONE',
-        'ohos.permission.READ_IMAGEVIDEO',
         'ohos.permission.LOCATION',
         'ohos.permission.APPROXIMATELY_LOCATION',
         'ohos.permission.LOCATION_IN_BACKGROUND',
@@ -395,7 +479,9 @@ describe('init project', () => {
     expect(secureStoreShim).toContain('getItemAsync');
     expect(assetShim).toContain('class Asset');
     expect(assetShim).toContain('loadAsync(moduleIds)');
-    expect(deviceShim).toContain('Harmony preview device');
+    expect(await fs.readFile(path.join(projectRoot, '.expo-harmony', 'shims', 'expo-file-system', 'legacy.js'), 'utf8')).toBe("module.exports = require('./index');\n");
+    expect(deviceShim).toContain('ExpoHarmonyAppFoundation');
+    expect(await fs.pathExists(path.join(projectRoot, 'harmony', 'entry', 'src', 'main', 'ets', 'expoHarmony', 'ExpoHarmonySecureStoreTurboModule.ts'))).toBe(true);
     expect(clipboardShim).toContain('setStringAsync');
     expect(clipboardShim).toContain('getUrlAsync');
     expect(hapticsShim).toContain('selectionAsync');
@@ -408,11 +494,14 @@ describe('init project', () => {
       'expo-secure-store',
     ]);
     expect(toolkitConfig?.capabilities.every((capability) => capability.supportTier === 'preview')).toBe(true);
-    expect(toolkitConfig?.capabilities.every((capability) => capability.runtimeMode === 'shim')).toBe(true);
+    expect(toolkitConfig?.capabilities.every((capability) => capability.runtimeMode === 'adapter')).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.bundle)).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.debugBuild)).toBe(true);
     expect(toolkitConfig?.capabilities.every((capability) => capability.evidence.device === false)).toBe(true);
-    expect(toolkitConfig?.requestedHarmonyPermissions).toEqual([]);
+    expect(toolkitConfig?.requestedHarmonyPermissions).toEqual([
+      'ohos.permission.READ_PASTEBOARD',
+      'ohos.permission.VIBRATE',
+    ]);
   });
 
   it('persists doctor overrides into toolkit metadata for ccnubox-like sidecar intake fixtures', async () => {
@@ -450,13 +539,18 @@ describe('init project', () => {
         'react-native-webview',
       ]),
     );
-    expect(toolkitConfig?.requestedHarmonyPermissions).toEqual(
-      expect.arrayContaining([
-        'ohos.permission.NOTIFICATION_CONTROLLER',
-        'ohos.permission.READ_IMAGEVIDEO',
-        'ohos.permission.WRITE_IMAGEVIDEO',
-      ]),
+    const entryConfig = await fs.readFile(
+      path.join(projectRoot, 'harmony', 'entry', 'src', 'main', 'module.json5'),
+      'utf8',
     );
+    for (const permission of [
+      'ohos.permission.NOTIFICATION_CONTROLLER',
+      'ohos.permission.READ_IMAGEVIDEO',
+      'ohos.permission.WRITE_IMAGEVIDEO',
+    ]) {
+      expect(toolkitConfig?.requestedHarmonyPermissions).not.toContain(permission);
+      expect(entryConfig).not.toContain(permission);
+    }
     expect(metroConfig).toContain('.expo-harmony/shims/expo-media-library');
     expect(mediaLibraryShim).toContain("require('@react-native-camera-roll/camera-roll')");
     expect(mediaLibraryShim).toContain('getPermissionsAsync');
@@ -473,13 +567,20 @@ it('routes only Harmony adapter deep imports to its pinned Gesture Handler inter
   const adapterOrigin = path.join(projectRoot, 'node_modules/@react-native-oh-tpl/react-native-gesture-handler/src/index.ts');
   let legacyAvailable = true;
   const module = { exports: {} as { resolver: { resolveRequest: Function } } };
-  vm.runInNewContext(renderMetroConfig([]), {
+  vm.runInNewContext(renderMetroConfig([], {
+    dependencies: {
+      'react-native-gesture-handler': '3.0.2',
+      'react-native-gesture-handler-legacy': 'npm:react-native-gesture-handler@2.14.1',
+      '@react-native-oh-tpl/react-native-gesture-handler': '2.14.17-rc.2',
+    },
+  }), {
     __dirname: projectRoot,
     module,
     process: { env: {} },
     require: (name: string) => {
       if (name === 'path') return path;
-      if (name === 'fs') return { existsSync: () => legacyAvailable };
+      if (name === 'fs') return { existsSync: (file: string) => file === legacyRoot && legacyAvailable };
+      if (name === 'expo-harmony-toolkit/metro') throw new Error('Adapter-only dependencies are not package overlays');
       if (name === 'expo/metro-config') return { getDefaultConfig: () => ({}) };
       return { createHarmonyMetroConfig: () => ({}) };
     },
@@ -491,7 +592,7 @@ it('routes only Harmony adapter deep imports to its pinned Gesture Handler inter
   expect(resolve(adapterOrigin, deepImport, 'harmony')).toBe(path.join(legacyRoot, 'src/EnableNewWebImplementation'));
   expect(resolve(path.join(projectRoot, 'App.tsx'), deepImport, 'harmony')).toBe(canonicalPath);
   expect(resolve(path.join(projectRoot, '@react-native-oh-tpl/react-native-gesture-handler/index.ts'), deepImport, 'harmony')).toBe(canonicalPath);
-  expect(resolve(adapterOrigin, deepImport, 'ios')).toBe(canonicalPath);
+  expect(resolve(adapterOrigin, deepImport, 'ios')).toBe(deepImport);
   expect(resolve(adapterOrigin, 'react-native-gesture-handler', 'harmony')).toBe(canonicalRoot);
   legacyAvailable = false;
   expect(resolve(adapterOrigin, deepImport, 'harmony')).toBe(canonicalPath);

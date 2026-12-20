@@ -3,7 +3,12 @@ import { CapabilityDefinition } from '../../../types';
 
 export function renderExpoHarmonyFileSystemTurboModule(): string {
   return `import fs from '@ohos.file.fs';
+import http from '@ohos.net.http';
+import util from '@ohos.util';
+import cryptoFramework from '@ohos.security.cryptoFramework';
 import { AnyThreadTurboModuleContext, AnyThreadTurboModule } from '@rnoh/react-native-openharmony/ts';
+
+const MAX_IN_MEMORY_DOWNLOAD_BYTES = 25 * 1024 * 1024;
 
 type FileInfoOptions = {
   md5?: boolean;
@@ -96,7 +101,7 @@ export class ExpoHarmonyFileSystemTurboModule extends AnyThreadTurboModule {
       modificationTime: Number(stat.mtime),
       md5:
         options?.md5 === true && !stat.isDirectory()
-          ? this.computePreviewDigest(await this.readFileBytes(normalizedPath))
+          ? await this.computeDigest(await this.readFileBytes(normalizedPath))
           : undefined,
     };
   }
@@ -152,7 +157,13 @@ export class ExpoHarmonyFileSystemTurboModule extends AnyThreadTurboModule {
 
   async makeDirectory(path: string, options?: MakeDirectoryOptions): Promise<void> {
     const normalizedPath = this.normalizeSandboxPath(path);
-    await fs.mkdir(normalizedPath, options?.intermediates === true);
+    try {
+      await fs.mkdir(normalizedPath, options?.intermediates === true);
+    } catch (error) {
+      if (options?.intermediates !== true || !fs.accessSync(normalizedPath) || !(await fs.stat(normalizedPath)).isDirectory()) {
+        throw error;
+      }
+    }
   }
 
   async readDirectory(path: string): Promise<string[]> {
@@ -191,42 +202,106 @@ export class ExpoHarmonyFileSystemTurboModule extends AnyThreadTurboModule {
   async download(url: string, destinationPath: string, options?: DownloadOptions): Promise<DownloadResult> {
     const normalizedDestinationPath = this.normalizeSandboxPath(destinationPath);
     await this.ensureParentDirectory(normalizedDestinationPath);
-    const fetchFn = (globalThis as {
-      fetch?: (input: string, init?: { headers?: Record<string, string> }) => Promise<{
-        arrayBuffer: () => Promise<ArrayBuffer>;
-        status?: number;
-      }>;
-    }).fetch;
-
-    if (typeof fetchFn !== 'function') {
-      throw new Error('ExpoHarmonyFileSystem requires global fetch support for downloadAsync.');
-    }
-
-    const response = await fetchFn(url, {
-      headers: options?.headers ?? {},
-    });
-    const responseBuffer = new Uint8Array(await response.arrayBuffer());
-    const file = fs.openSync(
-      normalizedDestinationPath,
-      fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC,
-    );
-
+    const request = http.createHttp();
     try {
-      fs.writeSync(file.fd, responseBuffer.buffer);
+      const response = await request.request(url, {
+        header: options?.headers ?? {},
+        expectDataType: http.HttpDataType.ARRAY_BUFFER,
+        // ponytail: buffer at most 25 MiB; use streaming for larger downloads.
+        maxLimit: MAX_IN_MEMORY_DOWNLOAD_BYTES,
+      });
+      if (response.responseCode < 200 || response.responseCode >= 300) {
+        throw new Error('File download failed with HTTP ' + response.responseCode);
+      }
+      if (!(response.result instanceof ArrayBuffer)) {
+        throw new Error('File download did not return binary data.');
+      }
+      const buffer = response.result;
+      if (buffer.byteLength > MAX_IN_MEMORY_DOWNLOAD_BYTES) {
+        throw new Error('File download response is too large for this adapter.');
+      }
+      const md5 = options?.md5 === true ? await this.computeDigest(new Uint8Array(buffer)) : undefined;
+      const temporaryPath = normalizedDestinationPath + '.download-' + util.generateRandomUUID();
+      const file = await fs.open(temporaryPath, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+      try {
+        try {
+          if (await fs.write(file.fd, buffer) !== buffer.byteLength) {
+            throw new Error('Incomplete file download write.');
+          }
+        } finally {
+          await fs.close(file);
+        }
+        await fs.rename(temporaryPath, normalizedDestinationPath);
+      } catch (error) {
+        await fs.unlink(temporaryPath);
+        throw error;
+      }
+      return {
+        uri: normalizedDestinationPath,
+        status: response.responseCode,
+        headers: response.header as Record<string, string>,
+        md5,
+      };
     } finally {
-      fs.closeSync(file);
+      request.destroy();
     }
-
-    return {
-      uri: normalizedDestinationPath,
-      status: Number(response.status ?? 200),
-      headers: {},
-      md5: options?.md5 === true ? this.computePreviewDigest(responseBuffer) : undefined,
-    };
   }
 
   private get documentDirectoryPath(): string {
     return \`\${this.ctx.uiAbilityContext.filesDir}/expo-harmony/document\`;
+  }
+
+  async loadAsset(uri: string, type: string, rawPath: string | null): Promise<string> {
+    if (!/^[a-zA-Z0-9-]{0,20}$/.test(type)) throw new Error('Invalid asset extension.');
+    const suffix = type ? '.' + type : '';
+    if (uri.startsWith('https://') || uri.startsWith('http://')) {
+      const key = await this.computeDigest(new util.TextEncoder().encodeInto(uri), 'SHA256');
+      const destination = this.cacheDirectoryPath + '/asset-' + key + suffix;
+      const cached = await this.getStatOrNull(destination);
+      if (cached?.isDirectory()) throw new Error('Asset cache target is not a file.');
+      if (!cached) await this.download(uri, destination);
+      return 'file://' + destination;
+    }
+    let bytes: Uint8Array;
+    if (rawPath != null) {
+      if (!rawPath.startsWith('assets/') || rawPath.split('/').some((part: string) => part === '..' || part === '.')) {
+        throw new Error('Invalid bundled asset path.');
+      }
+      bytes = await this.ctx.uiAbilityContext.resourceManager.getRawFileContent(rawPath);
+    } else if (uri.startsWith('data:')) {
+      const match = /^data:[^;,]+;base64,([A-Za-z0-9+/=\\s]*)$/.exec(uri);
+      if (!match) throw new Error('Asset data URI must use base64 encoding.');
+      if (match[1].length > MAX_IN_MEMORY_DOWNLOAD_BYTES * 4 / 3 + 4) throw new Error('Asset is too large.');
+      this.assertValidBase64(match[1]);
+      bytes = this.decodeBase64(match[1]);
+    } else if (uri.startsWith('file://')) {
+      const path = this.normalizeSandboxPath(uri.slice(7), true);
+      const stat = await this.getStatOrNull(path);
+      if (!stat || stat.isDirectory()) throw new Error('Asset file does not exist.');
+      return 'file://' + path;
+    } else {
+      throw new Error('Unsupported asset URI: ' + uri);
+    }
+    if (bytes.byteLength > MAX_IN_MEMORY_DOWNLOAD_BYTES) throw new Error('Asset is too large.');
+    const key = await this.computeDigest(bytes, 'SHA256');
+    const destination = this.cacheDirectoryPath + '/asset-' + key + suffix;
+    const cached = await this.getStatOrNull(destination);
+    if (cached?.isDirectory()) throw new Error('Asset cache target is not a file.');
+    if (!cached) {
+      const temporary = destination + '.' + util.generateRandomUUID();
+      try {
+        const file = await fs.open(temporary, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+        try {
+          const written = await fs.write(file.fd, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+          if (written !== bytes.byteLength) throw new Error('Incomplete asset cache write.');
+        } finally { await fs.close(file); }
+        await fs.rename(temporary, destination);
+      } catch (error) {
+        try { await fs.unlink(temporary); } catch (_) {}
+        throw error;
+      }
+    }
+    return 'file://' + destination;
   }
 
   private get cacheDirectoryPath(): string {
@@ -436,15 +511,15 @@ export class ExpoHarmonyFileSystemTurboModule extends AnyThreadTurboModule {
     }
   }
 
-  private computePreviewDigest(bytes: Uint8Array): string {
-    let hash = 2166136261;
-
-    for (const byte of bytes) {
-      hash ^= byte;
-      hash = Math.imul(hash, 16777619);
+  private async computeDigest(bytes: Uint8Array, algorithm: string = 'MD5'): Promise<string> {
+    const md = cryptoFramework.createMd(algorithm);
+    await md.update({ data: bytes });
+    const result = await md.digest();
+    let digest = '';
+    for (const byte of result.data) {
+      digest += byte.toString(16).padStart(2, '0');
     }
-
-    return String(hash >>> 0).padStart(32, '0').slice(-32);
+    return digest;
   }
 
   private normalizeSandboxPath(inputPath: string, allowBundleDirectory = false): string {

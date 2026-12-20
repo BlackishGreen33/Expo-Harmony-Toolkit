@@ -10,6 +10,7 @@ type PermissionModule = {
 type MediaLibraryShim = {
   getPermissionsAsync(writeOnly?: boolean): Promise<Record<string, unknown>>;
   requestPermissionsAsync(writeOnly?: boolean): Promise<Record<string, unknown>>;
+  createAssetAsync(uri: string): Promise<Record<string, unknown>>;
 };
 
 const capability = {
@@ -79,6 +80,19 @@ describe('media-library Harmony renderer', () => {
       granted: false,
       accessPrivileges: 'none',
     });
+  });
+
+  it('uses the adapter save flow independently of general gallery permission', async () => {
+    const permissionModule = createPermissionModule();
+    const shim = loadShim(permissionModule);
+
+    await expect(shim.createAssetAsync('file:///course.png')).resolves.toMatchObject({
+      uri: 'file:///course.png',
+      mediaType: 'photo',
+    });
+    expect(permissionModule.checkPermission).not.toHaveBeenCalled();
+    expect(permissionModule.requestReadWritePermission).not.toHaveBeenCalled();
+    expect(permissionModule.requestAddOnlyPermission).not.toHaveBeenCalled();
   });
 
   it('compensates for the Harmony adapter request method mapping for write-only access', async () => {

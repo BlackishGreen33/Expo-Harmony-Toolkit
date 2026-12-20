@@ -34,12 +34,13 @@ type CameraHandle = {
 
 export default function CameraFunctionalScreen() {
   const cameraRef = useRef<CameraHandle | null>(null);
+  const [mode, setMode] = useState<'picture' | 'video'>('picture');
   const [message, setMessage] = useState(
     'Validate embedded preview, pause/resume, still photo capture, microphone permission, and video recording controls.',
   );
   const [cameraPermission, setCameraPermission] = useState<CameraPermission | null>(null);
   const [microphonePermission, setMicrophonePermission] = useState<MicrophonePermission | null>(null);
-  const [previewState, setPreviewState] = useState<'running' | 'paused'>('running');
+  const [previewState, setPreviewState] = useState<'not started' | 'running' | 'paused' | 'unavailable'>('not started');
   const [lastPhoto, setLastPhoto] = useState<{ uri: string; width: number; height: number } | null>(null);
   const [lastVideo, setLastVideo] = useState<{
     uri: string;
@@ -168,7 +169,7 @@ export default function CameraFunctionalScreen() {
           <Text style={styles.title}>expo-camera functional check</Text>
           <Text>{ROUTE_MARKER}</Text>
           <Text style={styles.body}>
-            This route validates the v1.7.2 preview subset: embedded live preview, preview
+            This route checks the preview subset: embedded live preview, preview
             pause/resume, still capture, video recording controls, and microphone permission
             snapshots.
           </Text>
@@ -177,10 +178,26 @@ export default function CameraFunctionalScreen() {
           </View>
 
           <View style={styles.captureFrame}>
-            <CameraView ref={cameraRef} facing={CameraType.back} style={styles.captureSurface} />
+            <CameraView
+              ref={cameraRef}
+              facing={CameraType.back}
+              mode={mode}
+              style={styles.captureSurface}
+              onCameraReady={() => setPreviewState('running')}
+              onMountError={({ message }) => {
+                setPreviewState('unavailable');
+                setMessage(message);
+              }}
+            />
           </View>
 
           <View style={styles.buttonGroup}>
+            <Pressable style={styles.button} onPress={mode === 'picture' ? takePicture : startRecording}>
+              <Text style={styles.buttonLabel}>{mode === 'picture' ? 'Take picture' : 'Start video recording'}</Text>
+            </Pressable>
+            <Pressable style={styles.button} onPress={() => setMode(mode === 'picture' ? 'video' : 'picture')}>
+              <Text style={styles.buttonLabel}>{mode === 'picture' ? 'Use video mode' : 'Use photo mode'}</Text>
+            </Pressable>
             <Pressable style={styles.button} onPress={requestCameraPermission}>
               <Text style={styles.buttonLabel}>Request camera permission</Text>
             </Pressable>
@@ -195,12 +212,6 @@ export default function CameraFunctionalScreen() {
             </Pressable>
             <Pressable style={styles.button} onPress={resumePreview}>
               <Text style={styles.buttonLabel}>Resume preview</Text>
-            </Pressable>
-            <Pressable style={styles.button} onPress={takePicture}>
-              <Text style={styles.buttonLabel}>Take picture</Text>
-            </Pressable>
-            <Pressable style={styles.button} onPress={startRecording}>
-              <Text style={styles.buttonLabel}>Start video recording</Text>
             </Pressable>
             <Pressable style={styles.button} onPress={stopRecording}>
               <Text style={styles.buttonLabel}>Stop video recording</Text>
@@ -249,8 +260,9 @@ export default function CameraFunctionalScreen() {
 
           <View style={styles.resultCard}>
             <Text style={styles.resultTitle}>Preview boundary</Text>
-            <Text style={styles.resultLine}>The current camera preview docs no longer keep orange gaps for preview, pause/resume, microphone, or video.</Text>
-            <Text style={styles.resultLine}>This route still stays preview until device and release evidence are promoted.</Text>
+            <Text style={styles.resultLine}>Embedded preview uses Camera Kit; recording uses AVRecorder. Successful capture requires a real output file, not only a ready callback.</Text>
+            <Text style={styles.resultLine}>The emulator needs a supported camera source. Device and release validation are still pending.</Text>
+            <Text style={styles.resultLine}>A permission grant or canceled picker is not successful capture evidence.</Text>
           </View>
 
           <Link href="/" style={styles.link}>

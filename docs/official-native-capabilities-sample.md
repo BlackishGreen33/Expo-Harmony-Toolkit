@@ -2,7 +2,7 @@
 
 路径：`examples/official-native-capabilities-sample`
 
-这个 sample 是官方 preview native-capability 与 `v1.9.0` app-foundation walkthrough。它的目标不是把 preview 能力包装成 `verified`，而是把当前真实可承诺的 `🟡` 子集和 foundation shim baseline 集中演示出来，并把 preview 边界收敛到真机 / release 证据，而不是接口缺口。
+这个 sample 是官方 preview native-capability 与 `v1.9.0` app-foundation walkthrough。构建、模拟器回调、尚未实现的接口和真机 / release 证据分别验收；打包成功不代表所有按钮都有原生实现。
 
 从 `v1.8.x` 开始，这个 sample 的角色会固定成两层：
 
@@ -68,6 +68,8 @@
 - system video capture
 - pending result 恢复
 - image / video asset metadata 展示
+- `allowsEditing`／`aspect` 使用 Image Kit 裁切對話框，支援移動、縮放、確認／取消與實際像素輸出；`quality` 重新編碼
+- SDK 57 模擬器已取得 4:3 裁切 PNG，亦驗證取消；相機成功產物仍需可用影像來源
 
 ### `/location`
 
@@ -89,24 +91,25 @@
 
 ### `/camera`
 
-`🟡 当前可用子集`：
+目前接線與證據邊界（2026-09-19）：
 
-- embedded `CameraView` preview
-- `pausePreview` / `resumePreview`
-- still photo capture
-- video recording start / stop / toggle
-- microphone permission snapshot
-- denied / canceled / successful result 展示
+- camera／microphone permission bridge；`CameraView` 的 XComponent surface 接入 Camera Kit input、preview、photo／video session。
+- `onCameraReady` 等待原生第一幀；pause／resume 操作 preview output；卸載及背景切換釋放原生資源。
+- PhotoOutput 回呼寫入 JPEG；AVRecorder 提供 start／stop／pause／resume，完成後讀取實際影片 metadata，不以本機狀態或取消結果冒充拍攝成功。
+- `2.0.0-next.4` 的 Expo 55／56／57 native sample 在 HarmonyOS 6.0.2（API 22）模擬器使用 Mac 攝影機，均取得可解碼的 `720×1280` JPEG；首張照片依序為 `315820`、`314404`、`315553` bytes。這是既有測試簽名 HAP 的本日重測，沒有重新構建或發包；HAP 雜湊與操作結果見 [Camera acceptance 的模擬器紀錄](../acceptance/v1.8.x-expo-camera-device.md#2026-09-19-模擬器重測)。
+- 三個 SDK 均驗證背景後回到前景可再拍照，背景清理完成後 CameraService 的 active cameras／sessions 均為 `0`；SDK 56 另驗證返回 sample 首頁後釋放。SDK 57 暫停／恢復後取得新照片，但首次嘗試曾發生一次 `30s` 拍照逾時，後續相同操作未穩定重現，原因未定，不能宣稱生命週期驗收全部通過。
+- 錄影及完整權限／重試矩陣仍未驗證。6.0.2 模擬器使用本機攝影機；虛擬圖片輸入自 26.0.0 才提供，見[華為模擬器攝影機說明](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/ide-emulator-more-features)。
+- 範圍是面向／模式、預覽與基本拍攝控制；鏡頭列舉、尺寸列舉、條碼掃描等完整 Expo Camera API 未涵蓋，`device=false`／`release=false` 不變。
 
 ### `/secure-store`
 
 `🟡 v1.9 app-foundation baseline`：
 
 - `isAvailableAsync`
-- session-scoped `setItemAsync`
-- session-scoped `getItemAsync`
+- Harmony Asset Store 加密儲存：`setItemAsync` / `getItemAsync`，重啟後可讀回
+- 同步 `setItem` / `getItem`，`keychainService` 隔離
 - `deleteItemAsync`
-- encrypted persistence、keychain / keystore 等真实 native 后端仍待 device / release evidence
+- 不支援的生物辨識、密碼保護及共享 access group 明確拒絕；真機及 release 驗收仍待補
 
 ### `/asset`
 
@@ -114,14 +117,15 @@
 
 - `Asset.fromURI`
 - `Asset.loadAsync`
-- deterministic metadata display
-- native resource resolution、asset cache parity 仍待 device / release evidence
+- Metro module metadata、打包 rawfile 資源解析與快取
+- HTTP / base64 data URI 實際寫入本機快取；失敗不標為 downloaded
+- `useAssets` 非同步完成；真機及 release 驗收仍待補
 
 ### `/device`
 
 `🟡 v1.9 app-foundation baseline`：
 
-- stable Harmony placeholder metadata
+- Harmony `deviceInfo` 與系統記憶體資料，識別 emulator
 - `getDeviceTypeAsync`
 - real device model/build/hardware metadata 仍待 device / release evidence
 
@@ -129,10 +133,10 @@
 
 `🟡 v1.9 app-foundation baseline`：
 
-- session-scoped string write/read
+- 系統 pasteboard 文字 / HTML 寫入與權限感知讀取
 - `hasStringAsync`
 - URL helper roundtrip
-- real system pasteboard behavior 仍待 Harmony adapter evidence
+- 圖片讀寫、尺寸與 change events；原生失敗不吞錯
 
 ### `/haptics`
 
@@ -141,7 +145,11 @@
 - `selectionAsync`
 - `impactAsync`
 - `notificationAsync`
-- 当前为 no-op-safe shim；真实物理反馈仍待 device evidence
+- 呼叫 Harmony vibrator，以不同 touch duration 對應樣式並傳回原生錯誤；物理回饋品質待真機驗證
+
+### `/foundation-check`
+
+單一離線檢查頁驗證 SecureStore 同步 / 非同步 / service 隔離、內建 SVG 與 PNG data URI 的實際快取內容、`useAssets`、系統剪貼簿文字 / HTML / URL / 圖片，以及 Device metadata。頁面顯示 RNOH 原生安全區及 frame，供旋轉與邊距檢查。此頁不連接正式 API，也不代替逐項真機驗收。
 
 ## 推荐命令
 

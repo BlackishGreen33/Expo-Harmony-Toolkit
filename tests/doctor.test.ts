@@ -171,6 +171,33 @@ function expectActionFragmentsInOrder(actions: string[], expectedFragments: stri
 }
 
 describe('doctor report', () => {
+  it('classifies app-managed Harmony adapters without promoting their runtime evidence', async () => {
+    const projectRoot = await createDoctorFixtureFromSample();
+    const adapters = [
+      '@react-native-ohos/jpush-react-native',
+      '@react-native-ohos/react-native-blob-util',
+      '@react-native-ohos/react-native-inappbrowser-reborn',
+      '@react-native-ohos/react-native-linear-gradient',
+      '@react-native-ohos/react-native-pdf',
+    ];
+    try {
+      for (const name of adapters) await addFakeDependency(projectRoot, name, '1.0.0');
+      await addFakeDependency(projectRoot, 'expo-modules-core', '55.0.0');
+      await addFakeDependency(projectRoot, 'babel-preset-expo', '55.0.0');
+      const report = await buildDoctorReport(projectRoot, { targetTier: 'experimental' });
+      expect(report.eligibility).toBe('eligible');
+      for (const name of adapters) {
+        expect(report.dependencies.find((entry) => entry.name === name)).toMatchObject({
+          status: 'manual', supportTier: 'experimental', blocking: false,
+        });
+      }
+      const strict = await buildDoctorReport(projectRoot);
+      expect(strict.eligibility).toBe('ineligible');
+      expect(strict.blockingIssues.filter((issue) => adapters.includes(issue.subject ?? ''))).toHaveLength(adapters.length);
+    } finally {
+      await fs.remove(projectRoot);
+    }
+  });
   it('classifies known Expo and third-party dependencies and marks the legacy fixture as ineligible', async () => {
     const report = await buildDoctorReport(managedFixtureRoot);
     const byName = new Map(report.dependencies.map((dependency) => [dependency.name, dependency]));
@@ -268,6 +295,7 @@ describe('doctor report', () => {
           react: reactVersion,
           'react-dom': reactVersion,
           'react-native': reactNativeVersion,
+          '@harmony-js/react': 'npm:react@19.1.1',
         };
         await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
 
@@ -278,6 +306,23 @@ describe('doctor report', () => {
         expect(report.expoSdkVersion).toBe(expoSdkVersion);
         expect(report.eligibility).toBe('eligible');
         expect(report.blockingIssues).toHaveLength(0);
+
+        packageJson.dependencies['expo-status-bar'] = `^${expoSdkVersion}.0.0`;
+        await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
+        const sdkModules = await buildDoctorReport(tempRoot, { targetTier: 'preview' });
+        expect(sdkModules.eligibility).toBe('eligible');
+
+        packageJson.dependencies['expo-status-bar'] = `^${expoSdkVersion + 1}.0.0`;
+        await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
+        const wrongSdk = await buildDoctorReport(tempRoot, { targetTier: 'preview' });
+        expect(wrongSdk.blockingIssues.some((issue) => issue.subject === 'expo-status-bar')).toBe(true);
+
+        packageJson.dependencies['expo-status-bar'] = `^${expoSdkVersion}.0.0`;
+        delete packageJson.dependencies['@harmony-js/react'];
+        await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
+        const unpaired = await buildDoctorReport(tempRoot, { targetTier: 'preview' });
+        expect(unpaired.eligibility).toBe('ineligible');
+        expect(unpaired.blockingIssues.some((issue) => issue.message.includes('@harmony-js/react'))).toBe(true);
       } finally {
         await fs.remove(tempRoot);
       }
@@ -378,7 +423,8 @@ describe('doctor report', () => {
     expect(report.capabilities.every((capability) => capability.runtimeMode === 'adapter')).toBe(true);
     expect(report.capabilities.every((capability) => capability.evidence.bundle)).toBe(true);
     expect(report.capabilities.every((capability) => capability.evidence.debugBuild)).toBe(true);
-    expect(report.capabilities.every((capability) => capability.evidence.device)).toBe(true);
+    expect(report.capabilities.find((capability) => capability.id === 'expo-camera')?.evidence.device).toBe(false);
+    expect(report.capabilities.filter((capability) => capability.id !== 'expo-camera').every((capability) => capability.evidence.device)).toBe(true);
     expect(report.capabilities.every((capability) => capability.evidence.release === false)).toBe(true);
     expect(report.capabilities.every((capability) => capability.evidenceSource.bundle === 'automated')).toBe(
       true,
@@ -386,7 +432,8 @@ describe('doctor report', () => {
     expect(report.capabilities.every((capability) => capability.evidenceSource.debugBuild === 'automated')).toBe(
       true,
     );
-    expect(report.capabilities.every((capability) => capability.evidenceSource.device === 'manual-doc')).toBe(
+    expect(report.capabilities.find((capability) => capability.id === 'expo-camera')?.evidenceSource.device).toBe('none');
+    expect(report.capabilities.filter((capability) => capability.id !== 'expo-camera').every((capability) => capability.evidenceSource.device === 'manual-doc')).toBe(
       true,
     );
     expect(report.capabilities.every((capability) => capability.evidenceSource.release === 'none')).toBe(
@@ -427,8 +474,10 @@ describe('doctor report', () => {
       expect.arrayContaining([
         'ohos.permission.CAMERA',
         'ohos.permission.MICROPHONE',
-        'ohos.permission.READ_IMAGEVIDEO',
       ]),
+    );
+    expect(capabilityById.get('expo-image-picker')?.harmonyPermissions).not.toContain(
+      'ohos.permission.READ_IMAGEVIDEO',
     );
     expect(capabilityById.get('expo-location')?.harmonyPermissions).toEqual(
       expect.arrayContaining([
@@ -453,7 +502,7 @@ describe('doctor report', () => {
     );
   });
 
-  it('classifies v1.9 app foundation modules as preview shims with bundle/debug evidence', async () => {
+  it('classifies app foundation modules as preview native bridges without claiming device acceptance', async () => {
     const strictReport = await buildDoctorReport(appFoundationFixtureRoot);
     const report = await buildDoctorReport(appFoundationFixtureRoot, {
       targetTier: 'preview',
@@ -476,7 +525,7 @@ describe('doctor report', () => {
     for (const capabilityId of expectedCapabilityIds) {
       const capability = capabilityById.get(capabilityId);
       expect(capability?.supportTier).toBe('preview');
-      expect(capability?.runtimeMode).toBe('shim');
+      expect(capability?.runtimeMode).toBe('adapter');
       expect(capability?.evidence.bundle).toBe(true);
       expect(capability?.evidence.debugBuild).toBe(true);
       expect(capability?.evidence.device).toBe(false);
@@ -490,9 +539,8 @@ describe('doctor report', () => {
     expect(capabilityById.get('expo-secure-store')?.sampleRoute).toBe('/secure-store');
     expect(capabilityById.get('expo-asset')?.sampleRoute).toBe('/asset');
     expect(capabilityById.get('expo-device')?.sampleRoute).toBe('/device');
-    expect(capabilityById.get('expo-clipboard')?.nativePackageNames).toEqual([
-      '@react-native-oh-tpl/clipboard',
-    ]);
+    expect(capabilityById.get('expo-clipboard')?.nativePackageNames).toEqual([]);
+    expect(capabilityById.get('expo-clipboard')?.harmonyPermissions).toContain('ohos.permission.READ_PASTEBOARD');
     expect(capabilityById.get('expo-haptics')?.sampleRoute).toBe('/haptics');
   });
 
@@ -730,7 +778,7 @@ describe('doctor report', () => {
     expect(capabilityById.get('react-native-screens')?.nativePackageNames).toEqual([
       '@react-native-oh-tpl/react-native-screens',
     ]);
-    expect(capabilityById.get('react-native-safe-area-context')?.runtimeMode).toBe('shim');
+    expect(capabilityById.get('react-native-safe-area-context')?.runtimeMode).toBe('adapter');
     expect(capabilityById.get('react-native-safe-area-context')?.nativePackageNames).toEqual([]);
 
     for (const capability of experimentalReport.capabilities) {

@@ -1,6 +1,6 @@
 import semver from 'semver';
 import { PackageJson, ValidatedDependencyRule, ValidatedReleaseMatrix } from '../types';
-import { TOOLKIT_PACKAGE_NAME } from '../core/constants';
+import { RNOH_CLI_VERSION, RNOH_VERSION, TOOLKIT_PACKAGE_NAME } from '../core/constants';
 import {
   UI_STACK_VALIDATED_ADAPTERS,
   getUiStackAdapterRepositorySpecifier,
@@ -16,6 +16,7 @@ const BASE_ALLOWED_DEPENDENCIES = [
   'expo-linking',
   'expo-router',
   'react',
+  '@harmony-js/react',
   'react-dom',
   'react-native',
   'expo-status-bar',
@@ -65,6 +66,10 @@ function createDependencyRules(input: {
       required: true,
       version: input.reactVersion,
     },
+    '@harmony-js/react': {
+      required: input.reactVersion !== '19.1.1',
+      specifier: 'npm:react@19.1.1',
+    },
     'react-dom': {
       version: input.reactVersion,
     },
@@ -74,11 +79,11 @@ function createDependencyRules(input: {
     },
     '@react-native-oh/react-native-harmony': {
       required: true,
-      version: '0.82.30',
+      version: RNOH_VERSION,
     },
     '@react-native-oh/react-native-harmony-cli': {
       required: true,
-      version: '0.82.30',
+      version: RNOH_CLI_VERSION,
     },
     '@react-native-community/cli': {
       required: true,
@@ -92,7 +97,9 @@ function createDependencyRules(input: {
       version: '>=7.0.0 <9.0.0',
     },
     'expo-status-bar': {
-      version: '>=3.0.0 <4.0.0',
+      version: input.reactVersion === '19.1.1'
+        ? '>=3.0.0 <4.0.0'
+        : `${expoRange} || >=3.0.0 <4.0.0`,
     },
     ...Object.fromEntries(
       UI_STACK_VALIDATED_ADAPTERS.flatMap((entry) => [

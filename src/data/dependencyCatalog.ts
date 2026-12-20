@@ -85,6 +85,26 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
     supportTier: 'experimental',
     note: 'JavaScript 2.14.1 internals required by the experimental Harmony Gesture Handler adapter; the application keeps canonical Gesture Handler 3.',
   },
+  '@harmony-js/react': {
+    status: 'supported',
+    supportTier: 'preview',
+    note: 'Harmony-only React 19.1.1 alias matching the RNOH 0.82 renderer. The canonical React dependency remains unchanged for iOS, Android and web.',
+  },
+  'babel-preset-expo': {
+    status: 'supported',
+    supportTier: 'preview',
+    note: 'Expo SDK 55–57 Babel presets participate in the preview bundle matrix; Harmony must use the Babel plugin matching its native animation runtime.',
+  },
+  'expo-modules-core': {
+    status: 'manual',
+    supportTier: 'preview',
+    note: 'Harmony resolves this package to the toolkit compatibility shim. Only implemented modules are available; importing this package does not provide arbitrary Expo native modules.',
+  },
+  '@expo/dom-webview': {
+    status: 'manual',
+    supportTier: 'experimental',
+    note: 'Expo installs this peer for DOM components. Apps using use-dom must validate their WebView bridge on Harmony; installation alone does not establish DOM component support.',
+  },
   '@babel/runtime': {
     status: 'supported',
     supportTier: 'verified',
@@ -133,7 +153,7 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   'expo-asset': {
     status: 'manual',
     supportTier: 'preview',
-    note: 'v1.9.0 app-foundation baseline keeps Asset API imports and load paths bundle-safe through the toolkit shim; native asset cache parity still needs device and release evidence.',
+    note: 'Toolkit-managed native asset loading resolves Metro resources, HTTP downloads and base64 data into cache files; device and release acceptance remain pending.',
   },
   'expo-build-properties': {
     status: 'manual',
@@ -164,7 +184,7 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   'react-native-safe-area-context': {
     status: 'manual',
     supportTier: 'experimental',
-    note: 'v1.9.2 Wave A formalizes the toolkit-managed safe-area shim while real native inset measurement remains outside the verified matrix.',
+    note: 'Toolkit safe-area APIs use RNOH measured insets and native change events; device and release layout acceptance remain outside the verified matrix.',
     docsUrl: 'https://github.com/react-native-oh-library',
   },
   'react-native-screens': {
@@ -181,6 +201,19 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   },
   ...UI_STACK_COMPATIBILITY_RECORDS,
   ...HARMONY_NATIVE_ADAPTER_COMPATIBILITY_RECORDS,
+  ...Object.fromEntries(
+    [
+      '@react-native-ohos/jpush-react-native',
+      '@react-native-ohos/react-native-blob-util',
+      '@react-native-ohos/react-native-inappbrowser-reborn',
+      '@react-native-ohos/react-native-linear-gradient',
+      '@react-native-ohos/react-native-pdf',
+    ].map((name) => [name, {
+      status: 'manual',
+      supportTier: 'experimental',
+      note: 'App-managed Harmony native adapter. The consuming sidecar must register its ETS/C++ packages, link its HAR, and validate permissions and runtime behavior. The toolkit does not generate this integration.',
+    } satisfies CompatibilityRecord]),
+  ),
   'react-native-gesture-handler': {
     status: 'manual',
     supportTier: 'experimental',
@@ -263,13 +296,12 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   'expo-clipboard': {
     status: 'manual',
     supportTier: 'preview',
-    note: 'v1.9.0 app-foundation baseline provides a session clipboard shim and keeps the Harmony clipboard adapter as the native promotion path.',
-    replacement: '@react-native-oh-tpl/clipboard',
+    note: 'Toolkit-managed Harmony pasteboard supports awaited text, HTML, URL and image operations, permission-aware reads and change events.',
   },
   'expo-device': {
     status: 'manual',
     supportTier: 'preview',
-    note: 'v1.9.0 app-foundation baseline exposes stable Harmony placeholder device metadata while real hardware metadata remains promotion evidence.',
+    note: 'Device metadata comes from Harmony OS APIs, including emulator detection and system memory; physical-device acceptance remains pending.',
   },
   'expo-dev-client': {
     status: 'manual',
@@ -284,7 +316,7 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   'expo-haptics': {
     status: 'manual',
     supportTier: 'preview',
-    note: 'v1.9.0 app-foundation baseline turns haptics calls into safe no-ops until a real Harmony device feedback path is validated.',
+    note: 'Toolkit-managed haptics invoke the Harmony vibrator and propagate errors; physical feedback requires device validation.',
   },
   'expo-image': {
     status: 'manual',
@@ -315,7 +347,7 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
   'expo-secure-store': {
     status: 'manual',
     supportTier: 'preview',
-    note: 'v1.9.0 app-foundation baseline provides a session secure-store shim; encrypted persistence still needs native device and release evidence.',
+    note: 'Harmony Asset Store backs async/sync secure storage with service isolation and device-local persistence; unsupported biometric protection rejects explicitly.',
   },
   'expo-splash-screen': {
     status: 'manual',
@@ -384,6 +416,11 @@ export const DEPENDENCY_CATALOG: Record<string, CompatibilityRecord> = {
     status: 'supported',
     supportTier: 'experimental',
     note: 'Carousel behavior is accepted when paired with the validated reanimated Harmony adapter and homepage smoke tests.',
+  },
+  'react-native-element-dropdown': {
+    status: 'manual',
+    supportTier: 'experimental',
+    note: 'JavaScript dropdown components use React Native views, modals and gestures; validate interaction and layout in the consuming Harmony app.',
   },
   'react-native-svg-transformer': {
     status: 'supported',
