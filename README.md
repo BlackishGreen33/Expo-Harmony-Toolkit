@@ -7,9 +7,9 @@
     <a href="./README.en.md">English</a>
   </p>
   <p>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://img.shields.io/badge/checks-passing-16a34a?style=flat-square&logo=githubactions&logoColor=white"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases"><img alt="Version" src="https://img.shields.io/badge/version-v1.11.4-111827?style=flat-square"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/latest"><img alt="npm latest" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=111827"></a>
     <a href="./docs/support-matrix.md"><img alt="Matrix" src="https://img.shields.io/badge/matrix-expo55--rnoh082--ui--stack-2563eb?style=flat-square"></a>
     <img alt="Input" src="https://img.shields.io/badge/input-Managed%2FCNG%20%2B%20bare%20intake-059669?style=flat-square">
   </p>
@@ -25,10 +25,9 @@
 </div>
 
 > [!IMPORTANT]
-> `v1.11.4` 对账 `v1.11.3` 的发布状态，并继续保留 v2 readiness 的非实机 gate / fallback / exception 台账；当前公开承诺仍然收紧为：`latest` 只承诺完整验收的 `verified` 能力，稳定工具链 patch 不构成 verified 扩容。精确的远端发布证据记录在各版本 acceptance 文件中。
+> Toolkit 2.0.0 已发布。Expo SDK 55–57 的 Managed/CNG 项目可用 `doctor` 检查支持层级。`expo55-rnoh082-ui-stack` 是唯一 `verified` 矩阵。`latest` 只承诺完整验收的 `verified` 能力。 [GitHub Release](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/tag/v2.0.0) · [2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
-> [!WARNING]
-> v2 发布轨由 package semver 决定：v2 prerelease 版本发布到 `next`，稳定版本发布到 `latest`；五组／七个 official sample lanes 只是 portable packaging gate，不是 npm release channels。精确发布状态只记录在对应的 [`acceptance/`](./acceptance/) 文件中。
+> 稳定版本发布到 `latest`。v2 prerelease 版本发布到 `next`。五组／七个官方样例用于检查发布包，每个样例都有独立的支持层级。 [发布说明](./docs/npm-release.md) · [验收记录](./acceptance/)
 
 > [!TIP]
 > 由于当前公开矩阵内的两套 `@react-native-oh-tpl/*` adapter 依赖以 Git URL + exact commit 形式接入，仓库开发和官方 UI-stack sample 推荐使用 `pnpm install --ignore-scripts`，避免 Git adapter 在 prepare 阶段拉取私有资源而中断安装。
@@ -90,6 +89,8 @@ pnpm add -D expo-harmony-toolkit
 # 或
 npm install -D expo-harmony-toolkit
 ```
+
+从 1.11.x 升级现有项目时，先保留已有 sidecar 和 Metro 修改，再按 CLI 指南检查、同步和重新构建。 [CLI 构建与升级指南](./docs/cli-build.md)
 
 安装完成后，推荐通过本地项目依赖调用 CLI：
 
@@ -270,11 +271,11 @@ pnpm exec expo-harmony build-hap --mode release
 - v1 继续按 `latest`／`next` 跑单 sample smoke
 - v2 跑 5 lane groups / 7 physical projects；每个 project 都执行 JSON doctor、init、两次 sync 与 marker bundle gate
 
-自动发布默认走 hosted CI only，并区分双轨：
+将通过检查的正式提交同步到 GitHub，再推送版本 tag 触发 Actions 发布。
 
 - `stable/latest`：只承接 verified sample 与完整验收能力
 - `fast-track/next`：承接 preview sample 与 preview capability smoke
-- GitHub 自动发布由 package semver 决定 `latest` 或 `next`，且 push tag 必须精确匹配 package version；`workflow_dispatch` 无 tag 时仍可跑 gate
+- GitHub 自动发布由 package semver 决定 `latest` 或 `next`，且 push tag 必须精确匹配 package version；`workflow_dispatch` 只运行发布检查
 - `build-hap --mode debug` 继续不作为 hosted npm publish 的硬阻塞条件
 
 preview 证据的额外说明：
@@ -282,8 +283,6 @@ preview 证据的额外说明：
 - `bundle/debugBuild` 标记为 `automated`
 - `device` 标记为 `manual-doc`，表示已有人工验收记录，不等于 CI 自动验收
 - `release` 标记为 `none`，表示当前仍没有 release 证据
-- `v1.11.2` 额外记录了当前本地 ccnubox_rn dirty checkout 的 signed simulator install/start gate；这只证明 app-shell 非实机 smoke，不关闭单 capability release acceptance
-- `v1.8.3` 将 RNOH runtime / CLI 对齐到当前 `0.82.x` 最新 patch（`0.82.29`），继续保留 `react-native@0.82.1` 的可构建矩阵边界
 
 手动 Harmony 验收继续要求：
 

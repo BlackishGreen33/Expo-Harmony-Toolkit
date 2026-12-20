@@ -98,15 +98,8 @@ expo-harmony build-hap --mode release
 
 这条记录只说明 release HAP 的本地签名、安装、启动链路可走通。它不代表 AppGallery 生产签名、不代表真机通过，也不关闭 preview capability 的 release runtime acceptance。
 
-## v1.8.3 矩阵 patch 说明
+## RNOH 和签名构建版本
 
-当前维护版本固定到官方 `0.82-stable` dist-tag 对应的 runtime / CLI `0.82.30`，继续使用其精确 peer `react-native@0.82.1` 与 renderer `react@19.1.1` / `react-dom@19.1.1`。npm `latest=0.84.4` 同时属于 `0.84-rc`，不能作为已稳定发布的依据。Metro 保持 `0.83.x`，SVG 保持 adapter 要求的 `15.0.0`。
+按项目的 `doctor` 结果选择支持矩阵。当前 `verified` 矩阵的 RNOH runtime 和 CLI 均固定为 `0.82.30`。Expo 55–57 的 preview lane 另有 JS 和 native adapter 配对要求。 [支持矩阵](./support-matrix.md)
 
-`v1.8.3` 将 RNOH runtime 与 CLI 从 `0.82.18` 刷新到 `0.82.29`。npm 上当前仍没有可用的 RNOH `0.83.x` 包，因此公开矩阵继续要求 `react-native@0.82.1`；下游项目如需 Harmony build-chain，应按该矩阵锁定 React Native，而不是把模拟器构建证据扩写成 RN `0.83.x` verified。
-
-## 关系说明
-
-- `doctor --strict` 负责项目是否落入公开矩阵
-- `env` 负责本机构建环境是否 ready
-- `build-hap --mode release` 负责真正发起 release HAP 构建
-- npm 包发布流程独立于 HAP signing，见 [npm 发布说明](./npm-release.md)
+`v1.8.3` 当时将 RNOH runtime 和 CLI 从 `0.82.18` 更新到 `0.82.29`。签名和构建证据对应当时的矩阵与产物。 [v1.8.3 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v1.8.3-acceptance.md)

@@ -1,6 +1,6 @@
-# v1.11 支持矩阵
+# Toolkit v2 支持矩阵
 
-`v1.11` 继续采用 tiered support model，并把“层级”“晋升距离”与“intake 分类”拆开表达：
+Toolkit v2 按项目和能力的验收证据报告支持层级。
 
 - `supportTier` 表示公开承诺层级
 - `runtimeMode` 表示当前运行时接入形态：`shim`、`adapter`、`verified`
@@ -9,15 +9,7 @@
 - `coverageProfile` 表示当前项目属于哪条主线输入形态
 - `nextActions` 表示 toolkit 为当前项目生成的有序下一步
 
-同时，roadmap 已经改成单一 `mainline capability catalog` 方向：
-
-- bare workflow 与第三方 native package 不再被描述成“收官后才考虑的另一条 extension 终局”
-- `v2.0.0` 本身被定义成“任何 Expo 项目都能可靠打包成鸿蒙 App”的目标版本
-- 但当前公开承诺依旧没有放宽；它们只是进入同一主线 backlog，而不是已经进入 `verified`
-- `v1.10.0` 已冻结 Any-project Intake：任何 Expo 项目进入 `doctor` 后都应有分类、明确 blocker 类型与有序 `nextActions`
-- `v1.11.4` 对账 `v1.11.3` 的发布状态，并保留 v2 readiness 的非实机 gate / fallback / exception 台账；`v1.11.3` 已作为不扩大 verified 边界的稳定工具链 patch 发布；`v1.11.2` 完成非实机 closeout 与 ccnubox signed simulator app-shell gate；`v1.11.1` 是第一个公开 `v1.11.x`，只收口 sidecar drift 的可诊断行为；`v1.11.0` 保留为未发布的 burn-down ledger checkpoint
-- v2 发布轨由 package semver 决定：prerelease 版本发布到 `next`，稳定版本发布到 `latest`；五组／七个 official sample lanes 是 portable hard gate，不是 npm release channels，精确发布状态只记录在 acceptance
-- 这不是 verified 扩容；`latest` 仍只承诺完整验收的 `verified` 能力，catalog 外项目只承诺可诊断路径
+Expo SDK 55–57 的 Managed/CNG 项目可以用 `doctor` 检查构建路径。Bare 项目及 catalog 外依赖可获得准入分类、阻塞原因和下一步。五组／七个官方样例按各自层级验证同一发布包。真机与 release runtime 证据按能力记录。 [2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
 `doctor --strict` 继续只代表 `verified`。
 

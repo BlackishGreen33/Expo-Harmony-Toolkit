@@ -73,10 +73,14 @@ describe('documentation metadata', () => {
 
     expect(readmeZh).toContain('href="./README.en.md"');
     expect(readmeEn).toContain('href="./README.md"');
-    expect(readmeZh).toContain('version-v1.11.4');
-    expect(readmeEn).toContain('version-v1.11.4');
-    expect(readmeZh).toContain('v2 prerelease 版本发布到 `next`，稳定版本发布到 `latest`');
-    expect(readmeEn).toContain('v2 prerelease versions publish to `next`; stable versions publish to `latest`');
+    for (const readme of [readmeZh, readmeEn]) {
+      expect(readme).toContain('img.shields.io/npm/v/expo-harmony-toolkit/latest');
+      expect(readme).toContain('actions/workflows/ci.yml/badge.svg?branch=main');
+      expect(readme).toContain('/releases/latest');
+      expect(readme).toContain('acceptance/v2.0.0-acceptance.md');
+    }
+    expect(readmeZh).toContain('稳定版本发布到 `latest`。v2 prerelease 版本发布到 `next`');
+    expect(readmeEn).toContain('Stable versions publish to `latest`. v2 prereleases publish to `next`');
     expect(readmeZh).toContain('./docs/v2-sample-lanes.md');
     expect(readmeEn).toContain('./docs/v2-sample-lanes.md');
     expect(readmeZh).toContain('expo55-rnoh082-ui-stack');
@@ -84,7 +88,7 @@ describe('documentation metadata', () => {
     expect(readmeZh).toContain('./docs/official-ui-stack-sample.md');
     expect(readmeEn).toContain('./docs/official-ui-stack-sample.md');
     expect(readmeZh).toContain('`latest` 只承诺完整验收的 `verified` 能力');
-    expect(readmeEn).toContain('`latest` only carries fully accepted `verified` capabilities');
+    expect(readmeEn).toContain('The support commitment for `latest` covers fully accepted `verified` capabilities');
     expect(readmeZh).toContain('`next`');
     expect(readmeEn).toContain('`next`');
     expect(readmeZh).toContain('`evidenceSource.device=manual-doc`');
@@ -242,7 +246,7 @@ describe('documentation metadata', () => {
     expect(roadmap).toContain('v1.11.2` 已发布到 `latest`');
     expect(roadmap).toContain('v1.11.3` 已发布到 `latest`');
     expect(roadmap).toContain('v1.11.4` 进行 publication-state reconciliation');
-    expect(supportMatrix).toContain('`v1.11.4` 对账 `v1.11.3` 的发布状态');
+    expect(supportMatrix).toContain('acceptance/v2.0.0-acceptance.md');
     expect(roadmap).toContain('v1.11.0-burn-down-ledger.md');
     expect(roadmap).toContain('v1.11.1-acceptance.md');
     expect(roadmap).toContain('v1.11.2-acceptance.md');
@@ -299,7 +303,7 @@ describe('documentation metadata', () => {
     expect(v1114Acceptance).toContain('`31903434400` success');
     expect(v1114Acceptance).toContain('PR `#3` 已 merge');
     const cliBuild = await fs.readFile(path.join(repoRoot, 'docs', 'cli-build.md'), 'utf8');
-    expect(cliBuild).toContain('`v1.11.4` 延续');
+    expect(cliBuild).toContain('pnpm add -D expo-harmony-toolkit@2.0.0');
     expect(cliBuild).toContain('expo-harmony build-hap --mode release\n```');
     expect(acceptanceEntries).toEqual(
       expect.arrayContaining([
@@ -329,6 +333,7 @@ describe('documentation metadata', () => {
         'v1.11.3-acceptance.md',
         'v1.11.4-acceptance.md',
         'v2.0.0-non-device-closeout.md',
+        'v2.0.0-acceptance.md',
       ]),
     );
   });

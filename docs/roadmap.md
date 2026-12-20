@@ -1,11 +1,12 @@
 # 路线图
 
+Toolkit 2.0.0 已发布。发布证据、既有支持层级以及仍待完成的真机验证见 [2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)。
+
 ## 收官定义
 
 这个项目的终局重新定义为：
 
 - 所有 Expo project types 与 package categories，最终都进入同一条 `mainline capability catalog`
-- `v2.0.0` 本身就要接近最完美、最最终的交付形态，而不是“还差最后一段 extension”
 - `v2.0.0` 的可靠打包承诺收敛为 catalog-covered Expo projects：只要依赖已经进入主线 capability catalog，就必须稳定闭环
 - 公开承诺仍然按 evidence gate 逐步放开，而不是因为目标扩大就提前放宽 `latest`
 - `latest` 继续只承接完整验收的 `verified`
@@ -293,11 +294,11 @@ Acceptance checklist：
 
 原 `Any Expo Project Reliable Packaging` 叙事保留为 intake 目标，但可靠打包承诺明确收敛到 catalog-covered 项目。
 
-v2 发布轨由 package semver 决定：prerelease 版本发布到 `next`，稳定版本发布到 `latest`；五组／七个 official sample lanes 用于 portable release hard gate，不是 npm release channels。release HAP 与 simulator 非实机 closeout 已记录在对应 acceptance，sample 行为变更后必须刷新相关证据；这些记录不代表 stable v2 或实机 evidence 已完成。精确发布状态只记录在 acceptance。
+v2 发布轨由 package semver 决定：prerelease 版本发布到 `next`，稳定版本发布到 `latest`；五组／七个 official sample lanes 用于 portable release hard gate，不是 npm release channels。release HAP 与 simulator 非实机 closeout 已记录在对应 acceptance。样例行为变更后重跑相关验证。正式版发布证据及各功能的真机验收范围也由 acceptance 记录。
 
-目标日期：`2026-12-31`
+原计划日期为 `2026-12-31`。正式版于 `2026-12-20` 发布，后续支持范围仍按各能力的验证证据更新。
 
-定义：任何 Expo 项目，只要依赖已经存在于主线 capability catalog 内，就能可靠打包成鸿蒙 App；未进入 catalog 的依赖必须至少被 `doctor` 明确分类、指出 blocker，并给出下一步。`v2.0.0` 本身就是基本接近最完美、最最终的形态。
+路线图的交付目标是让 catalog 覆盖的 Expo 项目可靠打包成鸿蒙 App。对 catalog 外的依赖，`doctor` 提供分类、阻塞原因和下一步。已兑现的支持范围见 [支持矩阵](./support-matrix.md)。
 
 - 不再只覆盖“主流项目”，而是把 catalog-covered Expo projects 的可靠打包作为正式版本定义
 - “任何 Expo 项目都能可靠打包成鸿蒙 App”不得被简化成无边界长尾承诺；真实承诺边界是 mainline capability catalog

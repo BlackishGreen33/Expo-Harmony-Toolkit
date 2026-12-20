@@ -7,9 +7,9 @@
     <a href="./README.en.md">English</a>
   </p>
   <p>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://img.shields.io/badge/checks-passing-16a34a?style=flat-square&logo=githubactions&logoColor=white"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases"><img alt="Version" src="https://img.shields.io/badge/version-v1.11.4-111827?style=flat-square"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/latest"><img alt="npm latest" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=111827"></a>
     <a href="./docs/support-matrix.md"><img alt="Matrix" src="https://img.shields.io/badge/matrix-expo55--rnoh082--ui--stack-2563eb?style=flat-square"></a>
     <img alt="Input" src="https://img.shields.io/badge/input-Managed%2FCNG%20%2B%20bare%20intake-059669?style=flat-square">
   </p>
@@ -25,10 +25,9 @@
 </div>
 
 > [!IMPORTANT]
-> `v1.11.4` reconciles the publication state of `v1.11.3` and retains the v2 readiness non-device gate / fallback / exception ledger. The public promise stays tight: `latest` only carries fully accepted `verified` capabilities, and stable toolkit patches are not verified expansions. Exact remote publication evidence lives in each version's acceptance record.
+> Toolkit 2.0.0 is available. Run `doctor` to check the support tier of an Expo SDK 55–57 Managed/CNG project. `expo55-rnoh082-ui-stack` is the only `verified` matrix. The support commitment for `latest` covers fully accepted `verified` capabilities. [GitHub Release](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/releases/tag/v2.0.0) · [2.0.0 acceptance record](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
-> [!WARNING]
-> The v2 release channel is derived from package semver: v2 prerelease versions publish to `next`; stable versions publish to `latest`. The five-group, seven-project sample lanes are portable packaging gates, not npm release channels. Exact publication state lives only in the matching [`acceptance/`](./acceptance/) record.
+> Stable versions publish to `latest`. v2 prereleases publish to `next`. Seven official samples across five groups check the release package at their declared support tiers. [Publishing guide](./docs/npm-release.md) · [Acceptance records](./acceptance/)
 
 > [!TIP]
 > The two validated `@react-native-oh-tpl/*` adapters in the public matrix are currently consumed via exact Git URLs and commits. For repository development and the official UI-stack sample, prefer `pnpm install --ignore-scripts` so adapter prepare hooks do not fail on private upstream resources.
@@ -90,6 +89,8 @@ pnpm add -D expo-harmony-toolkit
 # or
 npm install -D expo-harmony-toolkit
 ```
+
+When upgrading from 1.11.x, keep your existing sidecar and Metro edits. Use the CLI guide to check the project, sync the template, and rebuild. [CLI build and upgrade guide](./docs/cli-build.md)
 
 After installation, prefer invoking the CLI through the local project dependency:
 
@@ -264,11 +265,11 @@ Pre-publish checks:
 - v1 retains the single-sample `latest` / `next` smoke behavior
 - v2 runs 5 lane groups / 7 physical projects; each project must pass parsed JSON doctor, init, two syncs, and a marker-bearing bundle
 
-Automatic publishing still defaults to hosted CI only, but now splits into two tracks:
+Update the default branch with the checked release commit, then push its version tag to publish through GitHub Actions.
 
 - `stable/latest`: only verified samples and fully accepted capabilities
 - `fast-track/next`: preview sample smoke and preview capability validation
-- GitHub auto-publish derives `latest` or `next` from package semver and requires an exact package-version tag on push; tagless `workflow_dispatch` still runs the gate
+- GitHub auto-publish derives `latest` or `next` from package semver and requires an exact package-version tag on push. `workflow_dispatch` only runs the release checks
 - `build-hap --mode debug` still does not block hosted npm publishing
 
 Additional preview evidence semantics:
@@ -276,8 +277,6 @@ Additional preview evidence semantics:
 - `bundle/debugBuild` are marked as `automated`
 - `device` is marked as `manual-doc`, which means a human acceptance record exists rather than CI automation
 - `release` is marked as `none`, which means no release evidence exists yet
-- `v1.11.2` additionally records the current local ccnubox_rn dirty checkout signed simulator install/start gate; this only proves the app-shell non-device smoke and does not close per-capability release acceptance
-- `v1.8.3` aligns the RNOH runtime / CLI to the current latest `0.82.x` patch (`0.82.29`) while keeping the buildable `react-native@0.82.1` matrix boundary
 
 Manual Harmony acceptance still requires:
 

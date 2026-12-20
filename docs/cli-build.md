@@ -1,6 +1,6 @@
 # CLI 构建指南
 
-v2 发布轨由 package semver 决定：v2 prerelease 版本发布到 `next`，稳定版本发布到 `latest`；精确发布状态只记录在对应 acceptance 文件中。`v1.11.4` 延续 `verified + preview + experimental` 支持分层，并对账 `v1.11.3` 的发布状态：v1.11.x 剩余 blocker 继续写成 burn-down 台账与降级策略，ccnubox_rn signed simulator app-shell gate 作为既有证据保留；`doctor` 继续分类任意 Expo 项目、标出 blocker 类型并给出有序下一步；`expo55-rnoh082-ui-stack` 仍是唯一 verified 矩阵。
+Toolkit v2 支持 Expo SDK 55–57 的 Managed/CNG 项目进入鸿蒙构建检查。唯一 `verified` 矩阵是 `expo55-rnoh082-ui-stack`。`doctor` 会报告项目的支持层级、阻塞原因和下一步。 [支持矩阵](./support-matrix.md)
 
 CLI 命令集合不变：
 
@@ -11,14 +11,14 @@ CLI 命令集合不变：
 - `bundle`
 - `build-hap`
 
-## 推荐顺序
+## 新项目接入
 
-在项目根目录执行：
+在首次接入 Harmony 的项目根目录执行。
 
 ```bash
 expo-harmony doctor --strict
 expo-harmony doctor --target-tier preview
-expo-harmony init --force
+expo-harmony init
 expo-harmony env --strict
 expo-harmony bundle
 expo-harmony build-hap --mode debug
@@ -56,6 +56,19 @@ expo-harmony build-hap --mode debug
 - `expo-media-library`
 - `lottie-react-native`
 - `@shopify/react-native-skia`
+
+## 从 1.11.x 升级
+
+在已有 Harmony sidecar 的项目中固定 Toolkit 版本，然后重新检查、同步模板和打包。
+
+```bash
+pnpm add -D expo-harmony-toolkit@2.0.0
+pnpm exec expo-harmony doctor --project-root .
+pnpm exec expo-harmony sync-template --project-root .
+pnpm exec expo-harmony bundle --project-root .
+```
+
+同步后检查 `harmony/`、`metro.harmony.config.js` 和 `.expo-harmony/` 的差异。`sidecar.drift.requires-force` 表示同步保留了手动修改的文件。对照模板补齐需要的变更，尤其是 Harmony 的 React 别名和 adapter 解析规则。再用项目的签名配置构建需要的 HAP。
 
 ## UI stack 依赖安装注意事项
 

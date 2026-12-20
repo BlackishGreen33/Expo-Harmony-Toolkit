@@ -16,8 +16,8 @@
 - 包名：`expo-harmony-toolkit`
 - 稳定轨 dist-tag：`latest`
 - 快速轨 dist-tag：`next`
-- provenance：GitHub 自动发布开启；本地手动发布不强制
-- 自动发布：hosted CI only
+- provenance：GitHub 自动发布开启
+- npm 发布：GitHub Actions 接收版本 tag push
 
 推荐理解：
 
@@ -64,55 +64,22 @@ consumer audit 只覆盖发布 tarball 的实际 consumer graph。workspace/exam
 - `v1.8.3` 只刷新 RNOH runtime / CLI 到 `0.82.29`，仍不宣称 RN `0.83.x` 已进入公开 Harmony 矩阵
 - preview capability 若在报告里显示 `device=yes`，必须同时以 `evidenceSource.device=manual-doc` 对外说明其来源，不得表述成 CI 自动设备验证
 
-## 手动发布
-
-发布 `latest`：
-
-```bash
-pnpm release:check
-npm publish --tag latest --access public
-```
-
-发布 `next`：
-
-```bash
-EXPO_HARMONY_RELEASE_CHANNEL=next pnpm release:check
-npm publish --tag next --access public
-```
-
-前提：
-
-- 已登录 npm
-- 当前包版本与预期发布轨一致
-- `next` 版本使用 prerelease version，例如 `2.0.0-next.0`
-
 ## GitHub 自动发布
 
-默认触发：
+1. 在 Toolkit 仓库更新版本、双语 README 和对应的验收记录。运行 `pnpm release:check`，将通过检查的发行提交同步到 GitHub `main`。
+2. 在该提交创建版本 tag 并推送到 GitHub。Tag 格式由包版本决定，例如包版本 `2.0.0` 对应 `v2.0.0`。push tag 必须精确等于 `v<package version>`，否则工作流会在发布前失败。
+3. 查看 GitHub Actions 的 `release`。它根据 package semver 选择目标 dist-tag，运行 `release:check`，再用 npm Trusted Publishing 发布这次检查产出的同一份 tarball。Stable 对应 `latest`，prerelease 对应 `next`。
+4. 从 npm 回读版本、dist-tag 和 provenance。沿用已存在的 tag 建立 GitHub Release，把工作流和包校验结果写入该版本的验收记录。
 
-- push version tag，例如 `v1.8.0`
-- push prerelease tag，例如 `v1.8.0-next.1`
+[GitHub 发布工作流](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/.github/workflows/release.yml)
 
-工作流行为：
+`workflow_dispatch` 不要求 tag，可在候选提交运行同一套检查。推送 `main` 会触发常规 CI。npm 发布步骤只在匹配的 tag push 中运行。
 
-- 安装依赖
-- 根据 package semver 判断发布轨：prerelease 只会得到 `next`，stable 只会得到 `latest`
-- 执行对应轨道的 `release:check`
-- 使用 npm Trusted Publisher 发布到对应 dist-tag
+配置要求：
 
-约定：
-
-- push tag 必须精确等于 `v<package version>`，否则在 publish 前失败
-- `workflow_dispatch` 不要求 tag，按 package version 执行同一 gate，但不会触发 publish step
-- prerelease package 发布到 `next`；stable package 发布到 `latest`
-
-要求：
-
-- npm 包页面已配置 GitHub Trusted Publisher
-- workflow 文件名与 Trusted Publisher 配置一致
-- workflow 具备 `id-token: write`
-- 使用 GitHub-hosted runner
-- GitHub 自动发布命令包含 `--provenance`
+- npm Trusted Publisher 绑定此仓库和 `release.yml`
+- 工作流具备 `id-token: write` 并使用 GitHub-hosted runner
+- 发布命令附带 `--provenance`
 
 ## tarball smoke 的安装注意事项
 
