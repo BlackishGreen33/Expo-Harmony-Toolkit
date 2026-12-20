@@ -54,6 +54,7 @@ function createHarness(overrides: {
   const commandCalls: CommandCall[] = [];
   const materialized: Array<{ source: string; target: string }> = [];
   const removed: string[] = [];
+  const retained: string[] = [];
   const syncCounts = new Map<string, number>();
   const writtenJson: Array<{ filePath: string; value: Record<string, unknown> }> = [];
   let packCount = 0;
@@ -141,6 +142,9 @@ function createHarness(overrides: {
     removePath: async (target: string) => {
       removed.push(target);
     },
+    retainTarball: async (target: string) => {
+      retained.push(target);
+    },
     writeJson: async (filePath: string, value: Record<string, unknown>) => {
       writtenJson.push({ filePath, value });
     },
@@ -151,6 +155,7 @@ function createHarness(overrides: {
     materialized,
     options,
     removed,
+    retained,
     writtenJson,
     getPackCount: () => packCount,
   };
@@ -244,6 +249,9 @@ describe('release gate orchestration', () => {
     expect(consumerInstallCall?.args[consumerInstallCall.args.length - 1]).toBe(
       '/tmp/eht-release-gate-test/expo-harmony-toolkit-2.0.0-next.0.tgz',
     );
+    expect(harness.retained).toEqual([
+      '/tmp/eht-release-gate-test/expo-harmony-toolkit-2.0.0-next.0.tgz',
+    ]);
   });
 
   it('blocks v2 before the sample matrix when the packed consumer graph contains a critical advisory', async () => {
@@ -265,6 +273,7 @@ describe('release gate orchestration', () => {
       '[consumer-audit:audit-validate]',
     );
     expect(harness.materialized).toHaveLength(0);
+    expect(harness.retained).toHaveLength(0);
     expect(harness.removed).toContain('/tmp/eht-release-gate-test');
   });
 
@@ -280,6 +289,10 @@ describe('release gate orchestration', () => {
     const hapCalls = harness.commandCalls.filter(({ args }) => args.includes('build-hap'));
     expect(hapCalls).toHaveLength(projects.length);
     expect(hapCalls.every(({ args }) => args.includes('debug'))).toBe(true);
+    expect(harness.removed).toEqual([
+      ...harness.materialized.map(({ target }) => target),
+      '/tmp/eht-release-gate-test',
+    ]);
   });
 
   it('keeps the v1 next smoke on its single preview sample', async () => {
@@ -390,6 +403,8 @@ describe('release gate orchestration', () => {
     expect(ciWorkflow).not.toContain('EXPO_HARMONY_RELEASE_CHANNEL: next');
     expect(releaseWorkflow).toContain('run: pnpm release:check');
     expect(releaseWorkflow).toContain('node scripts/release-channel.js');
+    expect(releaseWorkflow).toContain('EXPO_HARMONY_RELEASE_ARTIFACT_DIR:');
+    expect(releaseWorkflow).toContain('npm publish "${archives[0]}" --tag "$NPM_DIST_TAG"');
     expect(releaseWorkflow.indexOf('- name: Install')).toBeLessThan(
       releaseWorkflow.indexOf('- name: Resolve release channel'),
     );

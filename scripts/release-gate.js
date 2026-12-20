@@ -79,14 +79,14 @@ async function executeReleaseSmoke(options) {
         tarballPath,
         tempRoot,
       });
-      return;
+    } else {
+      await runLegacySmoke({
+        ...options,
+        tarballPath,
+        tempRoot,
+      });
     }
-
-    await runLegacySmoke({
-      ...options,
-      tarballPath,
-      tempRoot,
-    });
+    await options.retainTarball?.(tarballPath);
   } finally {
     if (tempRoot) {
       await options.removePath(tempRoot);
@@ -242,6 +242,7 @@ async function runV2PortableMatrix(options) {
         ),
       );
     }
+    await options.removePath(projectRoot);
   }
 }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('fs-extra');
 const path = require('node:path');
 const {
@@ -89,9 +90,19 @@ async function createTempRoot() {
   return fs.mkdtemp(path.join(smokeTempRootBase, smokeTempPrefix));
 }
 
+async function retainCheckedTarball(tarballPath, destination) {
+  const fileName = path.basename(tarballPath);
+  const outputPath = path.join(destination, fileName);
+  await fs.ensureDir(destination);
+  await fs.copyFile(tarballPath, outputPath, fs.constants.COPYFILE_EXCL);
+  const digest = createHash('sha256').update(await fs.readFile(outputPath)).digest('hex');
+  process.stdout.write(`Checked tarball SHA-256: ${digest}  ${fileName}\n`);
+}
+
 async function main() {
   const runCommand = createProcessRunner();
   const releaseMode = selectReleaseMode(packageJson.version);
+  const artifactDirectory = process.env.EXPO_HARMONY_RELEASE_ARTIFACT_DIR;
 
   if (releaseMode === 'v2') {
     const expectedChannel = resolveReleaseMetadata({
@@ -132,6 +143,9 @@ async function main() {
     materializeSample: materializeSampleWorkspace,
     runCommand,
     readFile: (filePath) => fs.readFile(filePath, 'utf8'),
+    retainTarball: artifactDirectory
+      ? (tarballPath) => retainCheckedTarball(tarballPath, path.resolve(artifactDirectory))
+      : undefined,
     removePath: (target) => fs.remove(target),
     writeJson: (filePath, value) => fs.outputJson(filePath, value, { spaces: 2 }),
   });
