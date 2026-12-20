@@ -32,7 +32,7 @@ const v2NonDeviceCloseoutPath = path.join(
 
 function documentationLinks(contents: string): string[] {
   return Array.from(
-    contents.matchAll(/(?:\]\(|href=")([^)"\s]+)/g),
+    contents.matchAll(/(?:\]\(|href="|src=")([^)"\s]+)/g),
     ([, url]) => url,
   );
 }

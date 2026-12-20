@@ -27,6 +27,7 @@
     "README.md",
     "README.en.md",
     "LICENSE",
+    "docs/assets/expo-to-hap.svg",
     "docs/cli-build.md",
     "docs/npm-release.md",
     "docs/official-app-shell-sample.md",

@@ -7,6 +7,7 @@ const path = require('node:path');
 const repoRoot = path.resolve(__dirname, '..');
 const PACK_CACHE_DIR = path.join('/tmp', 'expo-harmony-npm-cache');
 const PUBLIC_TARBALL_DOC_FILES = [
+  'docs/assets/expo-to-hap.svg',
   'docs/cli-build.md',
   'docs/npm-release.md',
   'docs/official-app-shell-sample.md',

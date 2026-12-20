@@ -1,34 +1,108 @@
 <div align="center">
+  <p>🌐 &nbsp;<a href="./README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong></p>
+  <img src="./docs/assets/expo-to-hap.svg" width="360" alt="An Expo project passes through the expo-harmony CLI to produce a HarmonyOS app package">
   <h1>Expo Harmony Toolkit</h1>
-  <p><strong>HarmonyOS support for Expo apps</strong></p>
-  <p><a href="./README.md">简体中文</a> · <a href="./README.en.md">English</a></p>
+  <p><strong>Your Expo app on HarmonyOS</strong></p>
   <p>
-    <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="npm" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square"></a>
-    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-    <a href="./LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
+    <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="Stable npm release" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=5550cf"></a>
+    <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+    <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0f766e?style=flat-square"></a>
+  </p>
+  <p>
+    <a href="#quick-start"><strong>Quick start</strong></a> ·
+    <a href="#minimal-sample">Minimal sample</a> ·
+    <a href="#compatibility">Compatibility</a> ·
+    <a href="#ccnu-box">CCNU Box</a> ·
+    <a href="./docs/roadmap.md#english">Roadmap</a>
   </p>
 </div>
 
-Expo Harmony Toolkit is a community project for building HarmonyOS apps from an existing Expo project. Its standalone `expo-harmony` CLI checks your dependencies, generates a HarmonyOS native project, and packages JavaScript and native code into a HarmonyOS application package (HAP).
+`expo-harmony` is a standalone CLI maintained by the community. It reads your Expo configuration, checks dependencies, and generates a native project in `harmony/`. It combines JavaScript, assets, and native code into a HarmonyOS application package (HAP).
 
-Our goal is to make everyday HarmonyOS development feel as familiar as developing for iOS and Android with Expo. Today the CLI handles project setup and builds. DevEco Studio or `hdc` handles installation and launch.
+[CCNU Box](#ccnu-box) used the Toolkit to build a release HAP and tested its timetable, photo cropping, and offline calendar on a HarmonyOS device.
 
-<!-- GENERATED:readme-current-status:start -->
-`v2.0.0` checks projects on Expo SDKs 55, 56, 57. Only `expo55-rnoh082-ui-stack` has passed the full set of checks.
-<!-- GENERATED:readme-current-status:end -->
+## Quick start
 
-[Compatibility](./docs/support-matrix.md) · [Setup and upgrades](./docs/cli-build.md) · [Samples](./docs/v2-sample-lanes.md) · [Roadmap](./docs/roadmap.md#english)
-
-## Will my Expo app work?
-
-The CLI requires Node.js 20 or later. These commands install it in your app and inspect the Expo configuration and dependencies. The default `doctor` check evaluates the `verified` tier. It needs no DevEco installation and creates no native project.
+These two commands check an existing Expo app for compatibility. They run in your app’s root directory and require Node.js 20 or later. You can run the check without DevEco Studio.
 
 ```bash
 pnpm add -D expo-harmony-toolkit
 pnpm exec expo-harmony doctor
 ```
 
-`Eligibility: eligible` means the project passed the requested static checks. For `ineligible` projects, the report lists blockers and suggested fixes. A successful exit alone can hide blockers. CI can use `pnpm exec expo-harmony doctor --strict` to fail the job when the project falls outside the verified tier.
+By default, `doctor` checks the [`verified` tier](#compatibility) without generating a native project. **`Eligibility: eligible`** means your app passed the static checks. For an `ineligible` app, the report lists blockers and suggested fixes.
+
+<details>
+<summary>Sample output and CI checks</summary>
+
+This excerpt comes from the minimal sample’s diagnostic report.
+
+```text
+Expo SDK: 55 (recognized 55, 56, 57)
+Matrix: expo55-rnoh082-ui-stack (verified)
+Target tier: verified
+Coverage profile: managed-core
+Eligibility: eligible
+```
+
+The default check can exit with code 0 even when an app is ineligible. In CI, `pnpm exec expo-harmony doctor --strict` exits with code 2 if the app fails the verified checks. [CI for preview projects](./docs/cli-build.md#接入前的检查) uses the report fields.
+
+</details>
+
+### Building a debug HAP
+
+> [!IMPORTANT]
+> **We recommend a separate working copy with its own dependencies for your first build.** On React 19, `init`, `sync-template`, and the default `bundle` workflow can [modify older Reanimated files](./docs/cli-build.md#工程生成和配置) in a shared `node_modules` directory. The `build-hap` command also runs `bundle`.
+
+A native build requires compatible dependencies, DevEco Studio, and the HarmonyOS SDK. These commands generate the project, check the toolchain, and build a debug HAP.
+
+```bash
+pnpm exec expo-harmony init
+pnpm exec expo-harmony env --strict
+pnpm exec expo-harmony build-hap --mode debug
+```
+
+The `init` command adds `harmony:*` scripts and generates `harmony/`, `.expo-harmony/`, and `metro.harmony.config.js`. The [upgrade guide](./docs/cli-build.md#模板更新和版本升级) covers projects with custom HarmonyOS configuration.
+
+**Where is the HAP?** The `artifactPaths` field in `.expo-harmony/build-report.json` lists the outputs. Installation requires a [signing profile](./docs/signing-and-release.md) that matches the app and device. DevEco Studio or `hdc` can install and launch the app.
+
+## Minimal sample
+
+> [!TIP]
+> **You can try the Toolkit without the HarmonyOS SDK.** The [minimal sample](./docs/official-minimal-sample.md) includes the dependencies you need to generate the native project and bundle JavaScript.
+
+These commands start at the root of the [Toolkit repository](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit) and use pnpm 10.32.1. The install skips lifecycle scripts, so `pnpm build` compiles the CLI that the sample uses.
+
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+cd examples/official-minimal-sample
+pnpm run harmony:doctor:strict
+pnpm run harmony:init
+pnpm run harmony:bundle
+```
+
+The JavaScript bundle appears at `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`. With the HarmonyOS toolchain installed, these commands build `entry-default-unsigned.hap` from the same sample directory.
+
+```bash
+pnpm run harmony:env
+pnpm run harmony:build:debug
+```
+
+## More samples
+
+| What you want to test | Sample |
+| --- | --- |
+| Navigation, deep links, and app configuration | [Expo Router, Linking, and Constants](./docs/official-app-shell-sample.md) |
+| Vector graphics and animations | [SVG and Reanimated](./docs/official-ui-stack-sample.md) |
+| Files, photo selection, location, and camera access | [Nine native Expo modules](./docs/official-native-capabilities-sample.md) |
+| Existing native projects, gestures, storage, and WebView | [All seven samples and their coverage](./docs/v2-sample-lanes.md) |
+
+## Compatibility
+
+<!-- GENERATED:readme-current-status:start -->
+`v2.0.0` checks projects on Expo SDKs 55, 56, 57. Only `expo55-rnoh082-ui-stack` has passed the full set of checks.
+<!-- GENERATED:readme-current-status:end -->
 
 <!-- GENERATED:readme-support-matrix:start -->
 | Expo SDK | React | React Native | RNOH / CLI | Tier |
@@ -41,67 +115,22 @@ pnpm exec expo-harmony doctor
 The official samples exercise `expo-router`, `expo-linking`, `expo-constants`, `react-native-reanimated`, `react-native-svg` on the `verified` combination.
 <!-- GENERATED:readme-support-matrix:end -->
 
-Individual modules have their own support levels. For a preview combination, `pnpm exec expo-harmony doctor --target-tier preview` evaluates the project against the wider set of rules. [Harmony-only dependency aliases](./docs/cli-build.md#平台依赖) let an app keep its existing iOS and Android versions.
+The command `pnpm exec expo-harmony doctor --target-tier preview` checks a preview configuration. Individual APIs have their own support levels. The [support matrix](./docs/support-matrix.md) lists module implementations, permissions, device checks, and results from signed builds.
 
-> **Before changing an existing app**
-> On React 19, `init`, `sync-template` and the default `bundle` path can leave edits in older Reanimated files under `node_modules`. A separate working copy with its own dependency installation keeps your first trial isolated. `build-hap` also runs `bundle`.
+## CCNU Box
 
-## A debug HAP from an existing app
+[CCNU Box PR #278](https://github.com/Muxi-X/ccnubox_rn/pull/278) kept Expo 56 and React Native 0.85.3 for iOS and Android. A separate [Metro configuration](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/metro.harmony.config.js) selects React and component versions compatible with React Native for OpenHarmony (RNOH) 0.82.30. The app supplies its own offline calendar PDF viewer and home screen timetable widgets.
 
-Once the dependency check passes and DevEco Studio and the HarmonyOS SDK are available, these commands generate the native project and build a HAP from the app root. `build-hap` also bundles JavaScript.
+The team used the published npm package and a device-bound debug profile for the release HAP. The device tests used local data and also covered feedback attachments and home screen widgets. Production campus login, push delivery, and over-the-air updates still need separate verification.
 
-```bash
-pnpm exec expo-harmony init
-pnpm exec expo-harmony env --strict
-pnpm exec expo-harmony build-hap --mode debug
-```
+[Device test results](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md) · [HarmonyOS dependency aliases](./docs/cli-build.md#平台依赖)
 
-`init` adds `harmony:*` scripts and generates `harmony/`, `.expo-harmony/` and `metro.harmony.config.js`. The [upgrade guide](./docs/cli-build.md#模板更新和版本升级) covers projects with custom HarmonyOS configuration.
+## Contributing
 
-## Starting from the minimal sample
+We want HarmonyOS development to feel as familiar as building for iOS and Android with Expo. Our [roadmap](./docs/roadmap.md#english) covers plans for a single command to run on a device, Fast Refresh, module adapters, and deeper Expo integration.
 
-The [minimal sample](./docs/official-minimal-sample.md) already declares the required dependencies. The following commands start at the root of the [Toolkit repository](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit) and use pnpm 10.32.1. The install skips lifecycle scripts, so the second command compiles the CLI used by the samples.
-
-```bash
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm build
-cd examples/official-minimal-sample
-pnpm run harmony:doctor:strict
-pnpm run harmony:init
-pnpm run harmony:bundle
-```
-
-The sample now has a native project in `harmony/` and a JavaScript bundle at `harmony/entry/src/main/resources/rawfile/bundle.harmony.js`. You can verify this step without the HarmonyOS SDK.
-
-With DevEco Studio, the HarmonyOS SDK and the build tools installed, the following commands build a debug HAP from the same sample directory.
-
-```bash
-pnpm run harmony:env
-pnpm run harmony:build:debug
-```
-
-Both workflows list the outputs in `artifactPaths` in `.expo-harmony/build-report.json`. The unsigned minimal sample produces `entry-default-unsigned.hap`. Installation on a physical device requires a signing profile that matches the app and device. The [signing guide](./docs/signing-and-release.md) covers that step.
-
-## How CCNU Box kept its iOS and Android dependencies
-
-[CCNU Box PR #278](https://github.com/Muxi-X/ccnubox_rn/pull/278) uses Expo 56 and React Native 0.85.3 in the shared app. A separate [Metro configuration](https://github.com/Muxi-X/ccnubox_rn/blob/5a0956e85a209c3f745a107c51268ffa7d8c7e27/metro.harmony.config.js) selects React and component versions compatible with React Native for OpenHarmony (RNOH) 0.82.30. The app supplies its own offline calendar PDF viewer and home screen timetable widgets.
-
-The team built a release HAP with the published npm package. They used a device-bound debug profile and local test data to check the timetable, photo cropping, feedback attachments and offline calendar on a physical device. Production campus login, push delivery and over-the-air updates still need separate verification. [Release evidence](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
-
-## How the pieces fit together
-
-| Project input | What the Toolkit does | What the app developer owns |
-| --- | --- | --- |
-| Expo config and `package.json` | `doctor` checks versions, modules and app identifiers | Dependency choices and platform implementations for missing APIs |
-| JavaScript, TypeScript and assets | Metro resolves modules for HarmonyOS. `bundle` writes code and assets. | Custom Metro rules and platform-specific behavior |
-| Native project | `init` generates the project. `build-hap` runs bundling, ohpm and Hvigor. | Native customizations, signing and device testing |
-
-## Further reading
+For a build failure or missing API, an [issue](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues) with versions, reproduction steps, and sanitized logs helps maintainers investigate. The [contributing guide](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md) maps module adapters to their code and tests.
 
 The detailed guides are in Chinese. The roadmap is available in both languages.
 
-- [Routing and deep links](./docs/official-app-shell-sample.md), [SVG and animation](./docs/official-ui-stack-sample.md), [file access, camera and other native modules](./docs/official-native-capabilities-sample.md)
-- [Roadmap](./docs/roadmap.md#english) and [release history](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
-- [Contributing](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md), [issues](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues) and [npm releases](./docs/npm-release.md)
-
-[MIT License](./LICENSE)
+[Release history](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md) · [npm releases](./docs/npm-release.md) · [MIT license](./LICENSE)

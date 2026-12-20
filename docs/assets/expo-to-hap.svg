@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 104" width="424" height="104" fill="none">
+  <title>Expo project → expo-harmony CLI → HarmonyOS app package</title>
+  <defs>
+    <linearGradient id="editor" x2="1" y2="1">
+      <stop stop-color="#7765f5"/>
+      <stop offset="1" stop-color="#4134bc"/>
+    </linearGradient>
+    <linearGradient id="terminal" x2="1" y2="1">
+      <stop stop-color="#273d66"/>
+      <stop offset="1" stop-color="#101c34"/>
+    </linearGradient>
+    <linearGradient id="box" x2="1" y2="1">
+      <stop stop-color="#19b9a7"/>
+      <stop offset="1" stop-color="#067469"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M109 53h31m137 0h31" stroke="#8e9bb5" stroke-width="3" stroke-dasharray="1 7"/>
+    <path d="m144 47 6 6-6 6m168-12 6 6-6 6" stroke="#8395ba" stroke-width="3"/>
+    <g transform="rotate(-7 49 53)">
+      <rect x="15" y="16" width="80" height="62" rx="11" fill="#c6c0ff" stroke="#9285ff" stroke-width="2"/>
+      <rect x="6" y="26" width="80" height="62" rx="11" fill="url(#editor)"/>
+      <path d="m30 48-10 9 10 9m30-18 10 9-10 9" stroke="#fff" stroke-width="4"/>
+      <path d="m49 41-8 32" stroke="#d1ceff" stroke-width="4"/>
+    </g>
+    <rect x="163" y="10" width="98" height="84" rx="16" fill="url(#terminal)" stroke="#6487cc" stroke-width="2"/>
+    <path d="M164 33h96" stroke="#52688f" stroke-width="1.5"/>
+    <circle cx="178" cy="22" r="3" fill="#bbabff"/>
+    <circle cx="189" cy="22" r="3" fill="#8abaff"/>
+    <circle cx="200" cy="22" r="3" fill="#5ae6ca"/>
+    <path d="m189 50 14 12-14 12" stroke="#f5f9ff" stroke-width="5"/>
+    <path d="M214 74h20" stroke="#5ae6ca" stroke-width="5"/>
+    <path d="m374 9 42 19v48l-42 20-42-20V28Z" fill="url(#box)" stroke="#078275" stroke-width="2"/>
+    <path d="m374 9 42 19-42 20-42-20Z" fill="#69e4cc" stroke="#078275" stroke-width="2"/>
+    <path d="M374 48v47l42-19V28Z" fill="#086b69"/>
+    <path d="m352 19 41 20v13l8-4V35l-41-20Z" fill="#ccfff1"/>
+    <rect x="343" y="54" width="60" height="26" rx="6" fill="#e5fff9"/>
+    <path d="M354 61v12m0-6h9m0-6v12m6 0 5-12h1l5 12m-9-4h7m8 4V61h5a3.5 3.5 0 0 1 0 7h-5" stroke="#075f5d" stroke-width="2.6"/>
+  </g>
+</svg>
