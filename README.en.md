@@ -1,8 +1,8 @@
 <div align="center">
-  <p>🌐 &nbsp;<a href="./README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong></p>
   <img src="./docs/assets/expo-to-hap.svg" width="360" alt="An Expo project passes through the expo-harmony CLI to produce a HarmonyOS app package">
   <h1>Expo Harmony Toolkit</h1>
   <p><strong>Your Expo app on HarmonyOS</strong></p>
+  <p>🌐 &nbsp;<a href="./README.md">简体中文</a> &nbsp;|&nbsp; <strong>English</strong></p>
   <p>
     <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="Stable npm release" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=5550cf"></a>
     <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>

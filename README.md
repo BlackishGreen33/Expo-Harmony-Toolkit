@@ -1,8 +1,8 @@
 <div align="center">
-  <p>🌐 &nbsp;<strong>简体中文</strong> &nbsp;|&nbsp; <a href="./README.en.md">English</a></p>
   <img src="./docs/assets/expo-to-hap.svg" width="360" alt="Expo 项目通过 expo-harmony 命令行工具构建为鸿蒙 HAP 安装包">
   <h1>Expo Harmony Toolkit</h1>
   <p><strong>用现有的 Expo 项目构建 HarmonyOS 应用</strong></p>
+  <p>🌐 &nbsp;<strong>简体中文</strong> &nbsp;|&nbsp; <a href="./README.en.md">English</a></p>
   <p>
     <a href="https://www.npmjs.com/package/expo-harmony-toolkit"><img alt="npm 正式版" src="https://img.shields.io/npm/v/expo-harmony-toolkit/latest?style=flat-square&amp;color=5550cf"></a>
     <a href="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml"><img alt="主分支 CI" src="https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/actions/workflows/ci.yml/badge.svg?branch=main"></a>
