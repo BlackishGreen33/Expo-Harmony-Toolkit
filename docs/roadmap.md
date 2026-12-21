@@ -1,69 +1,143 @@
-# Expo Harmony Toolkit 路线图
-
-[简体中文](#中文) · [English](#english) · [支持矩阵](./support-matrix.md) · [版本记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
+<div align="center">
+  <h1>Expo Harmony Toolkit</h1>
+  <p><strong>路线图 · Roadmap</strong></p>
+  <p>🌐 &nbsp;<a href="#中文">简体中文</a> &nbsp;|&nbsp; <a href="#english">English</a></p>
+</div>
 
 ## 中文
 
-我们希望开发者在同一个 Expo 项目里开发鸿蒙、iOS 和 Android。第一次运行时，工具负责构建和安装。日常修改 JS 或 TS 时，设备上的应用能直接看到变化。只有影响原生工程的改动才需要重新构建。
+我们希望在同一个 Expo 项目里，开发鸿蒙应用能像开发 iOS 和 Android 应用一样顺手。目标是**用一条命令在真机上启动应用**。之后修改 JS 或 TS，保存就能在当前页面看到变化。
 
-**现阶段由独立的 `expo-harmony` CLI 交付。** 我们先在这条路径上解决开发、调试、适配和发布问题。长期希望通过 Expo CLI、Prebuild、Config Plugins、Expo Modules 和开发客户端接入同一套工作流。Toolkit 是社区项目，目前没有 Expo 官方鸿蒙目标或托管构建支持的承诺。
+[已发布](#已发布) · [真机开发](#真机开发) · [兼容性与交付](#兼容性与交付) · [长期方向](#长期方向) · [参与验证](#参与验证)
 
-### 2.0.0 已交付的能力
+### 已发布
 
-- CLI 可以检查项目，生成或同步独立的 `harmony/` 工程，打包 JS，构建 Debug 和 Release HAP。签名材料、设备安装和运行验证由应用开发者负责。
-- [框架版本表](./support-matrix.md#框架版本)中只有 `expo55-rnoh082-ui-stack` 完成正式验收。预览组合允许应用保留原有平台的 React 和 React Native 版本。
-- [七个样例](./v2-sample-lanes.md)覆盖不同项目与模块。华师匣子使用 npm 正式包完成了[部分真机验证](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)。应用自己的原生适配仍是这次运行的必要条件。
+**v2.0.0** 的独立 CLI `expo-harmony` 可以检查依赖、生成和同步 `harmony/` 工程、打包 JS，并构建 Debug 或 Release HAP。开发者仍需自行[签名、安装和启动应用](./signing-and-release.md)。
 
-### 接下来要解决的问题
+[支持矩阵](./support-matrix.md#框架版本)中只有 `expo55-rnoh082-ui-stack` 达到 `verified`。华师匣子在真机上跑通了课表、选图裁剪和离线校历，这些功能仍依赖应用自己的原生适配。[查看 v2.0.0 验收记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md)
 
-下表描述计划中的行为和验收方式。行号表示建议的先后顺序，未绑定版本或日期。
+### 真机开发
 
-| 顺序 | 开发者今天遇到的问题 | 计划交付的能力 | 完成标准 |
-| --- | --- | --- | --- |
-| 1 | 共用依赖可能被改写，检查结果和退出码容易混淆，包入口与类型不一致 | 隔离构建、明确诊断目标、校准 npm 导出 | 成功、失败和中断后共用文件不变。消费项目的类型与运行时一致，CI 可按指定级别阻止构建 |
-| 2 | 构建之后还要手动安装、启动和连接 Metro | 一条命令选择设备、构建、安装和启动，支持日志、重连与 Fast Refresh | 真机首次启动成功。修改 JS 后无需重装就能看到变化，原生改动会明确提示重建 |
-| 3 | 开发者要自己配对 React、组件、原生适配包和 Babel 插件 | 预览依赖变更、按平台配置版本、可重复生成工程 | 全新项目与已有项目均可重现。重复同步没有无关改动，自定义代码保留，iOS 与 Android 各自回归通过 |
-| 4 | 新模块常需修改 Toolkit 核心，已有模块的 API 覆盖也不完整 | 可独立维护的适配包、自动链接和按 API 验收的兼容表 | 第三方能在核心仓库之外提供适配包。安装、升级、移除和权限变化都能复验 |
-| 5 | 构建成功后仍缺少完整的交付与恢复流程 | 可追溯的签名构建、CI 交付、符合分发规则的更新、频道切换和回退 | 可从干净环境复现。设备拒绝无效更新，断网与启动失败可恢复。正式启用前有分发规则与发布验证记录 |
-| 6 | 开发者仍需手工协调两套工具 | 对接 Expo 的开发、工程生成、模块和更新工作流 | 每项集成有可复现的消费项目、版本范围、上游依赖说明及可用的独立 CLI 路径 |
+> [!IMPORTANT]
+> **以下进展来自本地候选版。** 这些改动尚未合入 `main`，也未发布到 npm。版本和发布日期待定。
 
-近期优先解决第 1 项，再用最小样例打通第 2 项。随后用路由和 UI 样例检查状态保留、原生组件与错误恢复，最后在有自定义配置的应用上验证升级成本。依赖管理与模块适配可以按真实应用的需求并行推进。
+下一步是让真机上的应用从 Metro 加载 JS。候选版已经能识别设备并建立 USB 端口转发。由于缺少与应用标识和设备匹配的签名配置，本次运行在构建和安装前停止。
 
-### 长期如何与 Expo 协作
+在 [UI Stack 样例](./official-ui-stack-sample.md)中，连续保存 10 次，开发机收到了 10 次 Metro 更新。修复语法错误后，更新也能恢复。真机开发和 **Fast Refresh** 还要通过以下检查。
 
-[Expo 本地开发流程](https://docs.expo.dev/guides/local-app-development/)区分原生构建和日常 JS 开发，这是衡量第 2 项的基准。[持续原生工程生成](https://docs.expo.dev/workflow/continuous-native-generation/)和 [Expo Modules API](https://docs.expo.dev/modules/overview/)分别提供工程配置和模块接口的参照。
+- [ ] **用一条命令**构建、安装并启动[最小样例](./official-minimal-sample.md)，确认 JS 来自当前 Metro 会话。
+- [ ] 修改页面文字后，真机显示新内容并**保留导航状态**，无需重装 HAP。重新连接 USB 后可以继续调试。
+- [ ] 修改原生模块清单时，CLI **提示重建**并说明原因。
 
-我们优先验证公开扩展点。若一项能力需要改动 Expo、RNOH 或设备工具链，维护者会单独记录上游限制和可用替代路径。开发时的 Fast Refresh 与交付给用户的热更新有不同的安全和发布要求，两者分别验收。
+### 兼容性与交付
+
+| 方向 | 候选版已在本地验证 | 接下来要验证 |
+| --- | --- | --- |
+| 跨平台构建 | 华师匣子在 iOS 和 Android 上导出的 Hermes 字节码各自与基线一致 | 解决自动链接问题，在两个平台上构建并运行应用 |
+| 依赖与工程同步 | 可预览依赖变更。自动安装需手动启用，仅限独立 pnpm 项目 | 在有自定义 Metro 配置的项目中升级，检查深链接和权限请求 |
+| 原生模块 | 外部 AsyncStorage 适配包通过安装、升级和移除测试 | 在真机和签名 Release 包中逐项验证 [19 个模块](./support-matrix.md#原生模块如何判读)的 API |
+| 签名与交付 | 构建报告能核对新 HAP 的包名、模式和文件摘要 | 用同一份候选包在 CI 重建，验证签名、安装和版本回退 |
+
+模块的支持级别保持不变，9 个处于预览阶段，10 个处于实验阶段。样例能生成 HAP，实际回调和权限行为仍要在设备上验证。
+
+<details>
+<summary>构建、样例和跨平台对照结果</summary>
+
+- 为了**隔离依赖改动**，鸿蒙专用的 Metro 在打包时转换代码，原生构建使用临时工程。正常构建、打包失败、中断及重试期间，抽查的六个共享依赖文件内容和修改时间均未变化。
+- **CLI** 可按目标级别返回诊断退出码，工程同步遇到手写改动会先报告冲突。在实际项目中，包入口和类型声明一致。
+- **[七个官方样例](./v2-sample-lanes.md)** 都用同一份候选包完成了诊断、初始化、重复同步和 JS 打包。
+- 七个官方样例和一个外部适配样例均通过了**未签名 Debug HAP** 校验。App Shell、bare、Wave A 和 Wave B 使用本轮最终候选包。最小样例、UI Stack 和原生功能样例使用前一份候选包。
+- 最小样例的两次构建产生了相同的 HAP 文件列表，但**六个原生库的内容不同**，还不能逐字节复现构建。
+- **[华师匣子](https://github.com/Muxi-X/ccnubox_rn/pull/278)** 的 iOS 和 Android 导出分别包含 3,108 和 3,185 个模块，数量与基线一致。旧版 Harmony CLI 引用了 Metro 私有路径，基线和候选版的原生自动链接都未通过。
+
+</details>
+
+### 长期方向
+
+#### 与 Expo 集成
+
+我们会继续通过独立 CLI 交付功能，逐步验证能否接入 [Expo 本地开发流程](https://docs.expo.dev/guides/local-app-development/)。在 Expo SDK 55 的对照项目中，启用配置插件前后，iOS 和 Android 的 [Prebuild](https://docs.expo.dev/workflow/continuous-native-generation/) 输出逐文件一致。自定义模板目前只验证了 `harmony/` 目录下标记文件的复制。
+
+下一步要用模板生成可运行的工程，再验证开发客户端、[Expo Modules](https://docs.expo.dev/modules/overview/) 自动链接，以及通过 Expo CLI 运行和导出鸿蒙应用。社区维护的 Toolkit 无法承诺 Expo 官方支持或托管构建。
+
+#### 热更新与回退
+
+Fast Refresh 用于开发调试。面向已安装应用的热更新目前只做了离线测试，覆盖更新清单签名、目标匹配和资源完整性。
+
+我们会先确认允许的内部分发范围，再用签名测试包验证真机能否加载兼容更新、拒绝无效更新，并在断网或启动失败后恢复。设备能安全回到上一个可用版本后，再演练频道切换、停止投放和回退。公开分发另行评估。
+
+### 参与验证
+
+最有帮助的是可复现的真机结果。请注明所用的[样例](./v2-sample-lanes.md)、Toolkit 和 Expo SDK 版本、设备系统版本、操作步骤及实际结果。提交前请移除签名材料和设备标识。
+
+[贡献指南](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md) · [提交问题](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues) · [版本记录](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
+
+---
 
 ## English
 
-Our goal is to let developers work on HarmonyOS, iOS and Android in one Expo project. The first run should build and install the native app. Everyday JS and TS edits should appear on the device without a new HAP. Changes that affect native code should trigger a clear rebuild prompt.
+We want HarmonyOS development to feel as familiar as building for iOS and Android in the same Expo project. **One command should get the app running on a device. After that, saving a JS or TS file should update the screen you’re on.**
 
-**The standalone `expo-harmony` CLI is our delivery path today.** Over time, we want to integrate with Expo CLI, Prebuild, config plugins, Expo Modules and development clients. This community project cannot promise official Expo platform support or hosted builds.
+[Available today](#available-today) · [Device development](#device-development) · [Compatibility and delivery](#compatibility-and-delivery) · [Longer term](#longer-term) · [How to help](#how-to-help)
 
-### What shipped in 2.0.0
+### Available today
 
-The CLI inspects dependencies, generates and synchronizes a separate `harmony/` project, bundles JavaScript and builds debug or release HAPs. App developers still provide signing credentials, install the app and verify device behavior.
+The standalone `expo-harmony` CLI in **v2.0.0** checks dependencies, generates and syncs the `harmony/` project, bundles JS, and builds debug or release HAPs. Developers still [sign, install, and launch the app](./signing-and-release.md) themselves.
 
-Only `expo55-rnoh082-ui-stack` has passed the full set of checks. Preview combinations allow existing apps to keep their React and React Native versions on other platforms. The [seven samples](./v2-sample-lanes.md) and [CCNU Box device results](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md) cover specific configurations. CCNU Box also needed app-specific native code.
+Only `expo55-rnoh082-ui-stack` is `verified` in the [support matrix](./support-matrix.md#框架版本). Device tests in CCNU Box covered the timetable, image cropping, and offline calendar. These flows still relied on app-specific native code. [See the v2.0.0 results](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/acceptance/v2.0.0-acceptance.md).
 
-### Planned work and acceptance criteria
+### Device development
 
-These priorities describe intended outcomes. They have no assigned release dates or version numbers.
+> [!IMPORTANT]
+> **The results below come from a local prototype.** It hasn’t landed on `main` or shipped to npm. We haven’t assigned a version or a release date.
 
-| Order | Current friction | Planned outcome | How we will verify it |
-| --- | --- | --- | --- |
-| 1 | Builds can edit dependencies, exit codes can hide blockers, and types can disagree with exports | Isolated builds, explicit diagnostic targets and consistent package entry points | Shared files survive success, failure and interruption unchanged. CI enforces a chosen tier. Types match runtime imports in a consuming app |
-| 2 | Installation, launch and Metro setup are separate steps | A single device run workflow with logs, reconnection and Fast Refresh | A device launches the app. JS edits appear without a reinstall. Native changes prompt a rebuild |
-| 3 | Apps manually pair React, components, adapters and Babel plugins | Previewable dependency changes and repeatable native project generation | New and existing projects reproduce the build. Repeated syncs preserve custom code. iOS and Android pass their own regression checks |
-| 4 | Adapters often require Toolkit changes and API coverage varies | Independently maintained adapters, autolinking and API-level compatibility records | A package outside this repository can add, upgrade and remove an adapter with predictable permission changes |
-| 5 | A successful HAP build leaves delivery and recovery to the app | Traceable signed builds, CI delivery, updates, channels and rollback where distribution rules permit | Clean builds reproduce. Devices reject invalid updates and recover offline or after a failed launch. Production rollout requires distribution review and release evidence |
-| 6 | Developers coordinate separate tools | Integration with Expo development, project generation, modules and updates | Each integration has a reproducible consumer app, supported versions, upstream requirements and a working standalone CLI path |
+Our next milestone is to load JS from Metro on a physical device. The prototype detected the device and set up USB port forwarding. No signing profile was available for that app ID and device, so the run stopped before building or installing the app.
 
-We plan to address isolation and CLI contracts first, then exercise the device workflow with the minimal sample. Routing and UI samples will test state preservation, native components and error recovery. An app with custom configuration will test migration costs.
+In the [UI Stack sample](./official-ui-stack-sample.md), the development machine received a Metro update for each of ten consecutive saves. Updates resumed after a syntax error was fixed. Three device checks remain for **Fast Refresh** and the development workflow.
 
-### Working with Expo
+- [ ] Build, install, and launch the [minimal sample](./official-minimal-sample.md) with **one command**. Confirm the app loads JS from the active Metro session.
+- [ ] Edit text on a screen. The app should show the change and **preserve navigation state** without a reinstall. Debugging should resume after reconnecting USB.
+- [ ] Change the native module manifest. The CLI should **prompt for a rebuild** and explain why.
 
-We use [Expo’s local development workflow](https://docs.expo.dev/guides/local-app-development/) as the reference for deciding when to rebuild. [Continuous Native Generation](https://docs.expo.dev/workflow/continuous-native-generation/) and the [Expo Modules API](https://docs.expo.dev/modules/overview/) guide the design of project generation and module integration.
+### Compatibility and delivery
 
-We will evaluate public extension points first and document any dependency on upstream changes. Fast Refresh during development and updates delivered to users require separate tests and release decisions.
+| Area | Tested locally in the prototype | Next check |
+| --- | --- | --- |
+| Cross-platform builds | CCNU Box’s iOS and Android Hermes bundles each matched their baseline | Fix autolinking, then build and run both native apps |
+| Dependencies and project sync | Dependency changes can be previewed. Automatic installation is opt-in for standalone pnpm projects | Upgrade an app with custom Metro settings and check deep links and permission prompts |
+| Native modules | An external AsyncStorage adapter passed install, upgrade, and removal tests | Test the APIs of [all 19 modules](./support-matrix.md#原生模块如何判读) on devices and in signed release builds |
+| Signing and delivery | Build reports check the HAP’s app ID, build mode, and digest | Rebuild with one candidate package in CI, then test signing, installation, and rollback |
+
+Support levels haven’t changed. Nine modules are in preview and ten are experimental. We need device tests to confirm how callbacks and permission prompts behave.
+
+<details>
+<summary>Build checks, sample coverage, and platform comparisons</summary>
+
+- **Dependency isolation** uses a HarmonyOS-specific Metro transform and a temporary native project. Six shared dependency files kept the same contents and modification times through successful builds, bundling errors, interruptions, and retries.
+- **CLI and project sync** checks covered exit codes for each target tier, package entry points and type declarations, and conflict reporting before overwriting manual edits.
+- **[All seven official samples](./v2-sample-lanes.md)** passed diagnostics, initialization, repeated syncs, and JS bundling with the same candidate package.
+- **Unsigned debug HAPs** passed validation for seven official samples and one external adapter sample. App Shell, bare, Wave A, and Wave B used the final candidate package. The minimal, UI Stack, and native capabilities samples used the preceding package.
+- Two builds of the minimal sample had identical file lists, but **six native libraries differed**. We can’t reproduce the HAP byte for byte yet.
+- **[CCNU Box](https://github.com/Muxi-X/ccnubox_rn/pull/278)** exports contained 3,108 modules on iOS and 3,185 on Android, matching each baseline. Native autolinking failed on both the baseline and the prototype because an older Harmony CLI referenced a private Metro path.
+
+</details>
+
+### Longer term
+
+#### Expo integration
+
+We’ll keep shipping through the standalone CLI as we explore [Expo’s local development workflow](https://docs.expo.dev/guides/local-app-development/). In an Expo SDK 55 test project, enabling the config plugin left the iOS and Android [Prebuild](https://docs.expo.dev/workflow/continuous-native-generation/) output unchanged, file for file. The custom template test only confirmed that Prebuild copied a marker file into `harmony/`.
+
+Next we’ll test whether a template can generate a runnable project, then explore development clients, [Expo Modules](https://docs.expo.dev/modules/overview/) autolinking, and running and exporting HarmonyOS apps through Expo CLI. As a community project, we can’t promise official Expo support or hosted builds.
+
+#### Over-the-air updates and rollback
+
+Fast Refresh is for development. For updates to installed apps, offline tests have covered manifest signatures, target matching, and asset integrity.
+
+We’ll first confirm which internal distribution channels allow testing. We’ll then use a signed test app to check that a device loads compatible updates, rejects invalid ones, and recovers offline or after a failed launch. Once it can return to a working version, we’ll test channel switching, halting a rollout, and rollback. Public distribution needs a separate review.
+
+### How to help
+
+Reproducible device reports are especially useful. Include the [sample](./v2-sample-lanes.md), Toolkit and Expo SDK versions, OS version, steps, and observed behavior. Remove signing material and device identifiers before posting.
+
+[Contributing](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CONTRIBUTING.md) · [Report an issue](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/issues) · [Changelog](https://github.com/BlackishGreen33/Expo-Harmony-Toolkit/blob/main/CHANGELOG.md)
